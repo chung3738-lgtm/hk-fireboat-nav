@@ -874,9 +874,12 @@
           const p2 = hk80ToWgs84(gridCfg.eOrigin + (cMax + 1) * s, n);
           L.polyline([[p1.lat, p1.lon], [p2.lat, p2.lon]], lineOpts).addTo(boxGridLayer);
         }
-        if (totalBoxes <= 180) {
+        const stride = totalBoxes <= 140 ? 1 : totalBoxes <= 520 ? 2 : 3;
+        if (totalBoxes <= 1400) {
           for (let r = rMin; r <= rMax; r++) {
+            if (r % stride !== 0) continue;
             for (let c = cMin; c <= cMax; c++) {
+              if (c % stride !== 0) continue;
               const bx = boxBoundsHK(r, c);
               const mid = hk80ToWgs84(bx.eMid, bx.nMid);
               L.marker([mid.lat, mid.lon], {
