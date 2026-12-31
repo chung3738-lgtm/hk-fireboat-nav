@@ -1,0 +1,15 @@
+{
+  "name": "香港滅火輪及海圖格網導航",
+  "short_name": "滅火輪導航",
+  "description": "顯示香港所有消防滅火輪駐守位置，附 OpenSeaMap 航標、HK1980 座標格網、可自訂 Box Number 格網及船頭向上航向導航。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1628",
+  "theme_color": "#0f2744",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
