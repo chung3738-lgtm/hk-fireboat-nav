@@ -65,6 +65,10 @@
     }
     .brand-title { font-size: 15px; font-weight: 800; line-height: 1.15; white-space: nowrap; }
     .brand-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    @media (max-width: 420px) {
+      .brand-title { font-size: 13.5px; }
+      .brand-sub { font-size: 10.5px; }
+    }
 
     .gps-pill {
       padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
@@ -542,11 +546,11 @@
 
       <!-- MPOC Info Box -->
       <div class="notice-box">
-        🧭 <strong>MPOC Box 及 A/B/C/D 細分（已核對香港民航處 NOTAM `C0555/26`）：</strong>
-        母格係 <strong>1′ 緯度 × 1′ 經度</strong> 經緯格網，前兩位係<strong>緯度分</strong>（22°XX′N）、後兩位係<strong>經度分</strong>（114°YY′E），例如南丫島南面 <strong>`1008`</strong> = 22°10′–11′N, 114°08′–09′E；維港中環對開 = <strong>`1709`</strong>。<br/>
-        <strong>A / B / C / D 細分：</strong>每格再分四個 <strong>30″ × 30″（0.5′×0.5′，約 0.50 × 0.46 海里）</strong> 象限，可直接輸入 <strong>`1008A`、`1709B`</strong> 或母格 <strong>`1008`</strong>（地圖放大至 zoom 13+ 即顯示虛線十字與 A/B/C/D 標籤）。<br/>
+        🧭 <strong>MPOC Box 及 A/B/C/D 細分（已核對香港民航處 NOTAM C0555/26）：</strong>
+        母格係 <strong>1′ 緯度 × 1′ 經度</strong> 經緯格網，前兩位係<strong>緯度分</strong>（22°XX′N）、後兩位係<strong>經度分</strong>（114°YY′E），例如南丫島南面 <strong>1008</strong> = 22°10′–11′N, 114°08′–09′E；維港中環對開 = <strong>1709</strong>。<br/>
+        <strong>A / B / C / D 細分：</strong>每格再分四個 <strong>30″ × 30″（0.5′×0.5′，約 0.50 × 0.46 海里）</strong> 象限，可直接輸入 <strong>1008A、1709B</strong> 或母格 <strong>1008</strong>（地圖放大至 zoom 13+ 即顯示虛線十字與 A/B/C/D 標籤）。<br/>
         ※ 公開 NOTAM 只確認 4 位母格，未公開內部 A/B/C/D 排法；預設採用<strong>閱讀順序 AB/CD</strong>（A=西北/左上、B=東北/右上、C=西南/左下、D=東南/右下）。如你用嘅海圖係順時針排法（C=東南、D=西南），請按地圖下方 <strong>「細分：AB/CD」</strong> 一鍵切換至 <strong>AB/DC</strong>。<br/>
-        ※ 113°E 西面海域（屯門／機場一帶）標示 <strong>`W`</strong> 區隔（例如 `W1954A`）；實時船位由公開 AIS 同步，僅供參考，實際開船請以海事處官方電子海圖 (ENC/eSeaGo)、雷達、AIS 及瞭望為準。
+        ※ 113°E 西面海域（屯門／機場一帶）標示 <strong>W</strong> 區隔（例如 W1954A）；實時船位由公開 AIS 同步，僅供參考，實際開船請以海事處官方電子海圖 (ENC/eSeaGo)、雷達、AIS 及瞭望為準。
       </div>
 
       <!-- Nearest Stations -->
@@ -559,8 +563,8 @@
       </section>
 
       <div class="footer-note">
-        船隊 AIS 數據：ShipFinder / MarineTraffic 公開接收（GitHub Actions 每 30 分鐘自動刷新 `vessels.json`）<br/>
-        滅火輪局座標：香港政府 CSDI `FireStations` · 航標：OpenSeaMap / OpenStreetMap
+        船隊 AIS 數據：ShipFinder / MarineTraffic 公開接收（GitHub Actions 每 30 分鐘自動刷新 vessels.json）<br/>
+        滅火輪局座標：香港政府 CSDI FireStations · 航標：OpenSeaMap / OpenStreetMap
       </div>
     </div>
   </main>
@@ -639,7 +643,9 @@
     }
     function quadDirZH(q) {
       const f = flagsForQuad(q);
-      return `${f.isNorth ? "北" : "南"}${f.isEast ? "東" : "西"}（${f.isNorth ? "上" : "下"}${f.isEast ? "右" : "左"}）`;
+      const ns = f.isNorth ? "北" : "南";
+      const ew = f.isEast ? "東" : "西";
+      return `${ew}${ns}（${f.isEast ? "右" : "左"}${f.isNorth ? "上" : "下"}）`;
     }
     function fmtArcSec(minInt, half) {
       return `${String(minInt).padStart(2, "0")}′${half ? "30" : "00"}″`;
