@@ -458,6 +458,54 @@
       max-width: 94vw; overflow: hidden; text-overflow: ellipsis;
     }
     .footer-note { font-size: 11px; color: var(--muted); text-align: center; line-height: 1.5; padding: 2px 6px; }
+
+    /* Tap-to-confirm destination modal */
+    .confirm-backdrop {
+      position: fixed; inset: 0; z-index: 2500;
+      background: rgba(2, 6, 23, 0.58);
+      backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+      display: none; align-items: flex-end; justify-content: center;
+      padding: 16px 14px max(22px, env(safe-area-inset-bottom));
+    }
+    @media (min-width: 640px) {
+      .confirm-backdrop { align-items: center; }
+    }
+    .confirm-backdrop.open { display: flex; }
+    .confirm-card {
+      width: 100%; max-width: 360px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 18px; padding: 16px 16px 14px;
+      box-shadow: 0 18px 42px rgba(0,0,0,0.62);
+      display: flex; flex-direction: column; gap: 10px;
+      animation: confirmPop 0.16s ease-out;
+    }
+    @keyframes confirmPop {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .confirm-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .confirm-badge {
+      padding: 3px 9px; border-radius: 8px;
+      background: var(--amber); color: #0f172a;
+      font-size: 12.5px; font-weight: 900; letter-spacing: 0.3px;
+      font-variant-numeric: tabular-nums;
+    }
+    .confirm-title { font-size: 16px; font-weight: 900; color: var(--fg); }
+    .confirm-sub {
+      font-size: 12.5px; color: var(--muted); line-height: 1.5;
+      font-variant-numeric: tabular-nums;
+    }
+    .confirm-actions {
+      display: grid; grid-template-columns: 1fr 1.25fr; gap: 9px; margin-top: 4px;
+    }
+    .confirm-btn {
+      padding: 11px 12px; border-radius: 12px;
+      font-size: 14px; font-weight: 800; text-align: center;
+      border: 1px solid var(--border);
+    }
+    .confirm-btn.cancel { background: var(--subtle); color: var(--fg); }
+    .confirm-btn.ok { background: var(--amber); color: #0f172a; border-color: var(--amber); }
+    .confirm-btn:active { opacity: 0.85; transform: scale(0.99); }
   </style>
 </head>
 <body>
@@ -647,6 +695,21 @@
     </div>
   </main>
 
+  <!-- Tap-to-confirm destination modal -->
+  <div id="confirmModal" class="confirm-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="confirm-card">
+      <div class="confirm-head">
+        <span id="confirmBadge" class="confirm-badge">MPOC —</span>
+        <div id="confirmTitle" class="confirm-title">轉去呢個位置？</div>
+      </div>
+      <div id="confirmSub" class="confirm-sub">—</div>
+      <div class="confirm-actions">
+        <button id="confirmCancelBtn" type="button" class="confirm-btn cancel">取消</button>
+        <button id="confirmOkBtn" type="button" class="confirm-btn ok">確定開航</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
@@ -826,7 +889,7 @@
     let stations = [], vessels = [], vesselUpdatedHkt = "";
     let seaGrid = null, fairways = [];
     let map = null, baseTileGroup = null, seamarkLayer = null, fairwayLayer = null;
-    let mpocLayer = null, stationLayer = null, vesselLayer = null, courseLayer = null, userLayer = null;
+    let mpocLayer = null, stationLayer = null, vesselLayer = null, courseLayer = null, previewLayer = null, userLayer = null;
     let showVessels = true, showMpoc = true, showFairways = true, showSeamark = true, showStations = true, nightChart = true;
     let mapType = "standard";
     try {
@@ -835,6 +898,7 @@
     } catch (e) {}
     let originPt = { name: "1號滅火輪「精英號」", lat: 22.288867, lon: 114.155667 };
     let targetPt = null;
+    let pendingTarget = null;
     let lastCourseBearing = null;
     let estKnots = 12;
 
@@ -1682,9 +1746,79 @@
       fairwayLayer = L.layerGroup().addTo(map);
       mpocLayer = L.layerGroup().addTo(map);
       courseLayer = L.layerGroup().addTo(map);
+      previewLayer = L.layerGroup().addTo(map);
       stationLayer = L.layerGroup().addTo(map);
       vesselLayer = L.layerGroup().addTo(map);
       userLayer = L.layerGroup().addTo(map);
+
+      function closeConfirmTarget() {
+        pendingTarget = null;
+        if (previewLayer) previewLayer.clearLayers();
+        document.getElementById("confirmModal").classList.remove("open");
+      }
+
+      function openConfirmTarget(mp, clickLat, clickLon) {
+        if (previewLayer) previewLayer.clearLayers();
+        pendingTarget = {
+          name: `象限中心（30″×30″ · ${quadDirZH(mp.quad)}）`,
+          code: mp.code,
+          baseCode: mp.baseCode,
+          quad: mp.quad,
+          lat: mp.cLat,
+          lon: mp.cLon,
+          rect: mp.rect,
+          parentRect: mp.parentRect,
+          clickLat,
+          clickLon,
+          source: "coord"
+        };
+        if (mp.rect) {
+          L.rectangle(mp.rect, {
+            color: "#38bdf8",
+            weight: 2.5,
+            dashArray: "6 5",
+            fillColor: "#38bdf8",
+            fillOpacity: 0.22,
+            interactive: false
+          }).addTo(previewLayer);
+        }
+        L.circleMarker([mp.cLat, mp.cLon], {
+          radius: 7,
+          color: "#ffffff",
+          weight: 2.5,
+          fillColor: "#38bdf8",
+          fillOpacity: 0.95,
+          interactive: false
+        }).addTo(previewLayer);
+
+        document.getElementById("confirmBadge").textContent = `MPOC ${mp.code}`;
+        document.getElementById("confirmTitle").textContent = "轉去呢個位置？";
+        document.getElementById("confirmSub").innerHTML =
+          `象限中心（30″×30″ · ${esc(quadDirZH(mp.quad))}）<br>座標：${mp.cLat.toFixed(5)}°N, ${mp.cLon.toFixed(5)}°E`;
+        document.getElementById("confirmModal").classList.add("open");
+      }
+
+      document.getElementById("confirmCancelBtn").addEventListener("click", () => {
+        closeConfirmTarget();
+        showToast("已取消，維持原本航線");
+      });
+      document.getElementById("confirmOkBtn").addEventListener("click", () => {
+        if (!pendingTarget) return;
+        const pt = pendingTarget;
+        closeConfirmTarget();
+        targetPt = pt;
+        document.getElementById("cursorBoxInfo").textContent = `已選 MPOC ${pt.code}（${quadDirZH(pt.quad)} · ${pt.clickLat.toFixed(4)}, ${pt.clickLon.toFixed(4)}）`;
+        document.getElementById("boxInput").value = pt.code;
+        document.getElementById("clearBtn").style.display = "flex";
+        updateCourse(false);
+        showToast(`已鎖定 MPOC BOX ${pt.code}`);
+      });
+      document.getElementById("confirmModal").addEventListener("click", (e) => {
+        if (e.target.id === "confirmModal") {
+          closeConfirmTarget();
+          showToast("已取消，維持原本航線");
+        }
+      });
 
       window.addEventListener("resize", () => { sizeMapToDiagonal(); drawGrids(); });
       map.on("moveend zoomend", drawGrids);
@@ -1694,22 +1828,7 @@
         const pop = document.getElementById("mapTypePopover");
         if (pop && pop.classList.contains("open")) { pop.classList.remove("open"); return; }
         const mp = latLonToMpoc(ev.latlng.lat, ev.latlng.lng, true);
-        document.getElementById("cursorBoxInfo").textContent = `已選 MPOC ${mp.code}（${quadDirZH(mp.quad)} · ${ev.latlng.lat.toFixed(4)}, ${ev.latlng.lng.toFixed(4)}）`;
-        targetPt = {
-          name: `象限中心（30″×30″ · ${quadDirZH(mp.quad)}）`,
-          code: mp.code,
-          baseCode: mp.baseCode,
-          quad: mp.quad,
-          lat: mp.cLat,
-          lon: mp.cLon,
-          rect: mp.rect,
-          parentRect: mp.parentRect,
-          source: "coord"
-        };
-        document.getElementById("boxInput").value = mp.code;
-        document.getElementById("clearBtn").style.display = "flex";
-        updateCourse(false);
-        showToast(`已鎖定 MPOC BOX ${mp.code}`);
+        openConfirmTarget(mp, ev.latlng.lat, ev.latlng.lng);
       });
 
       // Map Type Popover (Google Maps style)
@@ -1740,7 +1859,13 @@
         setTimeout(() => { sizeMapToDiagonal(); drawGrids(); }, 60);
       }
       expandBtn.addEventListener("click", () => setMapExpanded(!mapCardEl.classList.contains("expanded")));
-      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && mapCardEl.classList.contains("expanded")) setMapExpanded(false); });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          if (pendingTarget) { closeConfirmTarget(); return; }
+          if (mtPop.classList.contains("open")) { mtPop.classList.remove("open"); return; }
+          if (mapCardEl.classList.contains("expanded")) setMapExpanded(false);
+        }
+      });
 
       document.getElementById("zoomInBtn").addEventListener("click", () => map.zoomIn());
       document.getElementById("zoomOutBtn").addEventListener("click", () => map.zoomOut());
