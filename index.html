@@ -571,14 +571,14 @@
               <button id="zoomInBtn" type="button" class="zoom-btn" aria-label="放大">+</button>
               <button id="zoomOutBtn" type="button" class="zoom-btn" aria-label="縮小">−</button>
             </div>
-            <button id="headingUpBtn" type="button" class="compass-pill active" aria-label="切換船頭向上或北面向上">
+            <button id="headingUpBtn" type="button" class="compass-pill" aria-label="切換船頭向上或北面向上">
               <span class="north-needle" id="northNeedle">
                 <svg viewBox="0 0 24 24" width="16" height="16">
                   <polygon points="12,2 16,12 12,10 8,12" fill="#ef4444"/>
                   <polygon points="12,22 16,12 12,14 8,12" fill="#94a3b8"/>
                 </svg>
               </span>
-              <span id="headingUpText">船頭向上</span>
+              <span id="headingUpText">北面向上</span>
             </button>
           </div>
 
@@ -905,7 +905,7 @@
     let estKnots = 12;
 
     let watchId = null, gpsPos = null, userHeading = null, hasAbsCompass = false;
-    let followGps = false, headingUp = true, smoothHeading = 0, hasSmoothHeading = false, currentMapRotDeg = 0;
+    let followGps = false, headingUp = false, smoothHeading = 0, hasSmoothHeading = false, currentMapRotDeg = 0;
     let isDraggingMap = false, userConeEl = null;
 
     window.__setHeading = function (deg) {
@@ -2112,9 +2112,14 @@
 
       document.getElementById("zoomInBtn").addEventListener("click", () => map.zoomIn());
       document.getElementById("zoomOutBtn").addEventListener("click", () => map.zoomOut());
-      document.getElementById("headingUpBtn").addEventListener("click", () => { headingUp = !headingUp; if (headingUp) enableCompass(); applyMapRotation(); });
-      document.getElementById("fabLocateBtn").addEventListener("click", () => { enableCompass(); headingUp = true; startGps(true); });
-      document.getElementById("gpsBtn").addEventListener("click", () => { enableCompass(); headingUp = true; startGps(true); });
+      document.getElementById("headingUpBtn").addEventListener("click", () => {
+        headingUp = !headingUp;
+        if (headingUp) enableCompass();
+        applyMapRotation();
+        showToast(headingUp ? "已切換：船頭向上" : "已切換：北面向上");
+      });
+      document.getElementById("fabLocateBtn").addEventListener("click", () => { enableCompass(); startGps(true); });
+      document.getElementById("gpsBtn").addEventListener("click", () => { enableCompass(); startGps(true); });
       document.getElementById("fabAllBtn").addEventListener("click", () => {
         followGps = false; syncGpsUI();
         const pts = vessels.filter(v => hasCoord(v)).map(v => [v.lat, v.lon]);
