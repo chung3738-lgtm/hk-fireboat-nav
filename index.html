@@ -1235,8 +1235,7 @@
     // ============ CUSTOM ROTATED PAN / PINCH / TAP CONTROLLER ============
     function attachRotatedMapGestures(onTapLatLng) {
       const vp = document.getElementById("mapViewport");
-      const activeTouches = new Map();
-      let panLast = null, movedPx = 0, startTime = 0, pinchState = null, mouseDown = false;
+      let panLast = null, panTouchId = null, movedPx = 0, startTime = 0, pinchState = null, mouseDown = false;
       let isControlTarget = false, startedOnMarker = false, suppressClickUntil = 0;
       let velX = 0, velY = 0, lastMoveT = 0, inertiaRaf = null;
 
@@ -1256,6 +1255,11 @@
           e.preventDefault();
         }
       }, true);
+
+      // Block iOS Safari native gesture zoom inside map viewport
+      ["gesturestart", "gesturechange", "gestureend"].forEach(evName => {
+        vp.addEventListener(evName, (e) => e.preventDefault(), { passive: false });
+      });
 
       function startInertia() {
         if (Math.hypot(velX, velY) < 0.08) return;
@@ -1280,40 +1284,44 @@
         if (typeof onTapLatLng === "function") onTapLatLng(ll);
       }
 
-      // Touch gestures (1-finger rotated pan + 2-finger pinch zoom)
+      // Touch gestures — ALWAYS read live e.touches (never a leakable Map!) so 1 finger NEVER zooms!
       vp.addEventListener("touchstart", (e) => {
         stopInertia();
-        isControlTarget = isControlEl(e.target);
-        if (isControlTarget) return;
-        startedOnMarker = isMarkerEl(e.target);
-        for (const t of e.changedTouches) activeTouches.set(t.identifier, { x: t.clientX, y: t.clientY });
-
-        if (activeTouches.size === 1) {
+        if (e.touches.length === 1) {
+          isControlTarget = isControlEl(e.target);
+          if (isControlTarget) return;
+          startedOnMarker = isMarkerEl(e.target);
           const t = e.touches[0];
+          panTouchId = t.identifier;
           panLast = { x: t.clientX, y: t.clientY };
           movedPx = 0; startTime = performance.now(); lastMoveT = startTime; velX = 0; velY = 0;
           pinchState = null;
           isDraggingMap = true;
           vp.classList.add("dragging");
-        } else if (activeTouches.size === 2) {
-          const pts = [...activeTouches.values()];
-          const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
-          const midX = (pts[0].x + pts[1].x) / 2, midY = (pts[0].y + pts[1].y) / 2;
-          pinchState = { startDist: Math.max(10, dist), startZoom: map.getZoom(), midLatLng: map.containerPointToLatLng(screenToMapPoint(midX, midY)) };
-          movedPx = 999;
+        } else if (e.touches.length === 2) {
+          if (isControlEl(e.touches[0].target) && isControlEl(e.touches[1].target)) return;
+          isControlTarget = false;
+          const t0 = e.touches[0], t1 = e.touches[1];
+          const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+          const midX = (t0.clientX + t1.clientX) / 2, midY = (t0.clientY + t1.clientY) / 2;
+          pinchState = {
+            startDist: Math.max(12, dist),
+            startZoom: map.getZoom(),
+            midLatLng: map.containerPointToLatLng(screenToMapPoint(midX, midY))
+          };
+          panLast = null; panTouchId = null; movedPx = 999;
+          isDraggingMap = true;
+          vp.classList.add("dragging");
           if (followGps) { followGps = false; syncGpsUI(); }
         }
       }, { passive: true });
 
       vp.addEventListener("touchmove", (e) => {
         if (isControlTarget) return;
-        for (const t of e.changedTouches) {
-          if (activeTouches.has(t.identifier)) activeTouches.set(t.identifier, { x: t.clientX, y: t.clientY });
-        }
-        if (activeTouches.size === 2 && pinchState) {
+        if (e.touches.length === 2 && pinchState) {
           e.preventDefault();
-          const pts = [...activeTouches.values()];
-          const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          const t0 = e.touches[0], t1 = e.touches[1];
+          const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
           const scale = dist / pinchState.startDist;
           const targetZ = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), pinchState.startZoom + Math.log2(scale)));
           if (Math.abs(targetZ - map.getZoom()) > 0.04) {
@@ -1321,9 +1329,17 @@
           }
           return;
         }
-        if (activeTouches.size === 1 && panLast) {
+        if (e.touches.length === 1) {
+          // Single finger ALWAYS pans, NEVER zooms!
+          pinchState = null;
           e.preventDefault();
           const t = e.touches[0];
+          if (!panLast || panTouchId !== t.identifier) {
+            panTouchId = t.identifier;
+            panLast = { x: t.clientX, y: t.clientY };
+            lastMoveT = performance.now();
+            return;
+          }
           const dx = t.clientX - panLast.x, dy = t.clientY - panLast.y;
           const now = performance.now();
           const dt = Math.max(1, now - lastMoveT);
@@ -1341,24 +1357,27 @@
           if (e.touches.length === 0) isControlTarget = false;
           return;
         }
-        const wasSingle = activeTouches.size === 1 && !pinchState;
-        const lastX = panLast ? panLast.x : 0, lastY = panLast ? panLast.y : 0;
-        for (const t of e.changedTouches) activeTouches.delete(t.identifier);
-
-        if (activeTouches.size === 1) {
-          const rem = [...activeTouches.values()][0];
-          panLast = { x: rem.x, y: rem.y };
+        if (e.touches.length === 1) {
+          // Transitioned from 2 fingers back to 1 finger -> resume clean panning without jumping
+          const t = e.touches[0];
+          panTouchId = t.identifier;
+          panLast = { x: t.clientX, y: t.clientY };
+          lastMoveT = performance.now();
           pinchState = null;
+          movedPx = 999; // prevent accidental tap after pinch
           return;
         }
-        if (activeTouches.size === 0) {
+        if (e.touches.length === 0) {
+          const wasTap = !pinchState && !startedOnMarker && movedPx <= 8 && (performance.now() - startTime) < 420;
+          const lastX = panLast ? panLast.x : 0, lastY = panLast ? panLast.y : 0;
+          const didDrag = !pinchState && movedPx > 10;
           isDraggingMap = false;
           vp.classList.remove("dragging");
-          panLast = null; pinchState = null;
+          panLast = null; panTouchId = null; pinchState = null;
           if (movedPx > 8) suppressClickUntil = performance.now() + 350;
-          if (wasSingle && !startedOnMarker && movedPx <= 8 && (performance.now() - startTime) < 420) {
+          if (wasTap) {
             handleMapTap(lastX, lastY);
-          } else if (movedPx > 10) {
+          } else if (didDrag) {
             startInertia();
           }
           startedOnMarker = false;
@@ -1942,6 +1961,9 @@
         zoomControl: false,
         attributionControl: false,
         dragging: false,          // Replaced with exact rotation-aware pan/pinch/tap controller!
+        touchZoom: false,         // Disable Leaflet's unrotated touchZoom so it NEVER conflicts with 1-finger pan!
+        boxZoom: false,
+        bounceAtZoomLimits: false,
         tap: false,
         doubleClickZoom: false,
         scrollWheelZoom: true,
