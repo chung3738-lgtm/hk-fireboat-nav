@@ -169,6 +169,43 @@
     .chart-dim .leaflet-tile-pane .osm-base { filter: brightness(0.76) contrast(1.08) saturate(0.88) hue-rotate(185deg) invert(0.92); }
     .seamark-tiles { opacity: 0.96; }
 
+    /* Google Maps-style Map Type Picker */
+    .maptype-popover {
+      position: absolute; right: 10px; top: 48px; z-index: 620;
+      width: 248px; background: rgba(15, 31, 56, 0.97);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 14px;
+      padding: 10px; box-shadow: 0 12px 32px rgba(0,0,0,0.55);
+      display: none; flex-direction: column; gap: 8px;
+    }
+    .maptype-popover.open { display: flex; }
+    .maptype-title { font-size: 12px; font-weight: 800; color: var(--fg); display: flex; justify-content: space-between; align-items: center; }
+    .maptype-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .maptype-opt {
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      padding: 3px; border-radius: 9px; font-size: 11px; font-weight: 700; color: var(--muted);
+    }
+    .maptype-opt.active { color: var(--cyan); }
+    .mt-thumb {
+      width: 48px; height: 42px; border-radius: 8px; border: 2px solid var(--border);
+      position: relative; overflow: hidden;
+    }
+    .maptype-opt.active .mt-thumb { border-color: var(--cyan); box-shadow: 0 0 0 2px rgba(56,189,248,0.35); }
+    .mt-thumb.std { background: linear-gradient(135deg, #1d3557 0%, #1d3557 52%, #334155 52%, #475569 100%); }
+    .mt-thumb.std::after { content: ""; position: absolute; left: 0; right: 0; top: 55%; height: 2px; background: #fbbf24; transform: rotate(-18deg); }
+    .mt-thumb.sat { background: radial-gradient(circle at 30% 35%, #166534, #14532d 48%, #0c4a6e 52%, #082f49 100%); }
+    .mt-thumb.hyb { background: radial-gradient(circle at 30% 35%, #166534, #14532d 48%, #0c4a6e 52%, #082f49 100%); }
+    .mt-thumb.hyb::after { content: "香港"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 900; color: #fff; text-shadow: 0 1px 3px #000; }
+    .mt-thumb.ter { background: linear-gradient(140deg, #bbf7d0 0%, #86efac 40%, #d9f99d 55%, #bae6fd 56%, #7dd3fc 100%); }
+    .wp-pin {
+      display: flex; align-items: center; justify-content: center;
+      width: 20px; height: 20px; border-radius: 50%;
+      background: #0f172a; color: #fbbf24; border: 2px solid #fbbf24;
+      font-size: 10px; font-weight: 900;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.55);
+      transform: translate(-50%, -50%) rotate(var(--map-counter-rot, 0deg));
+    }
+
     .map-tl-controls {
       position: absolute; left: 10px; top: 10px; z-index: 520;
       display: flex; flex-direction: column; gap: 6px; align-items: flex-start;
@@ -495,10 +532,29 @@
             </button>
           </div>
 
-          <button id="expandMapBtn" type="button" class="compass-pill" style="position:absolute;right:10px;top:10px;z-index:520;" aria-label="展開或收起地圖">
-            <span id="expandMapIcon">⤢</span>
-            <span id="expandMapText">展開</span>
-          </button>
+          <div style="position:absolute;right:10px;top:10px;z-index:520;display:flex;gap:6px;align-items:center;">
+            <button id="mapTypeBtn" type="button" class="compass-pill" aria-label="切換地圖類型" title="地圖類型">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></svg>
+              <span id="mapTypeLabel">圖層</span>
+            </button>
+            <button id="expandMapBtn" type="button" class="compass-pill" aria-label="展開或收起地圖">
+              <span id="expandMapIcon">⤢</span>
+              <span id="expandMapText">展開</span>
+            </button>
+          </div>
+
+          <div id="mapTypePopover" class="maptype-popover" role="dialog" aria-label="選擇地圖類型">
+            <div class="maptype-title">
+              <span>地圖類型</span>
+              <button id="closeMapTypeBtn" type="button" style="color:var(--muted);font-size:16px;line-height:1;padding:0 4px;">×</button>
+            </div>
+            <div class="maptype-grid">
+              <button type="button" class="maptype-opt active" data-maptype="standard"><span class="mt-thumb std"></span><span>預設</span></button>
+              <button type="button" class="maptype-opt" data-maptype="satellite"><span class="mt-thumb sat"></span><span>衛星</span></button>
+              <button type="button" class="maptype-opt" data-maptype="hybrid"><span class="mt-thumb hyb"></span><span>混合</span></button>
+              <button type="button" class="maptype-opt" data-maptype="terrain"><span class="mt-thumb ter"></span><span>地形</span></button>
+            </div>
+          </div>
 
           <div class="map-fab-group">
             <button id="fabLocateBtn" type="button" class="map-fab" title="定位去我船位置" aria-label="定位去我船位置">
@@ -511,6 +567,7 @@
         <div class="map-toolbar">
           <button id="tglVessels" type="button" class="pill on-green">🚢 滅火輪實時：開</button>
           <button id="tglMpoc" type="button" class="pill on-amber">MPOC Box：開</button>
+          <button id="tglFairways" type="button" class="pill on">🛣 航道：開</button>
           <button id="tglSeamark" type="button" class="pill on">⚓ 航標：開</button>
           <button id="tglStations" type="button" class="pill on">局站：開</button>
           <button id="tglNight" type="button" class="pill on">夜視：開</button>
@@ -657,7 +714,7 @@
       const yy = String(latMin).padStart(2, "0");
       const xx = String(lonMin).padStart(2, "0");
       const isWest = lonDeg < 114;
-      const baseCode = isWest ? `W${yy}${xx}` : `${yy}${xx}`;
+      const baseCode = `${yy}${xx}`;
       const pSwLat = latDeg + latMin / 60;
       const pSwLon = lonDeg + lonMin / 60;
       const pNeLat = pSwLat + 1/60;
@@ -767,15 +824,289 @@
 
     // ============ STATE ============
     let stations = [], vessels = [], vesselUpdatedHkt = "";
-    let map = null, seamarkLayer = null;
+    let seaGrid = null, fairways = [];
+    let map = null, baseTileGroup = null, seamarkLayer = null, fairwayLayer = null;
     let mpocLayer = null, stationLayer = null, vesselLayer = null, courseLayer = null, userLayer = null;
-    let showVessels = true, showMpoc = true, showSeamark = true, showStations = true, nightChart = true;
+    let showVessels = true, showMpoc = true, showFairways = true, showSeamark = true, showStations = true, nightChart = true;
+    let mapType = "standard";
+    try {
+      const mt = localStorage.getItem("hk_fb_map_type");
+      if (["standard", "satellite", "hybrid", "terrain"].includes(mt)) mapType = mt;
+    } catch (e) {}
     let originPt = { name: "1號滅火輪「精英號」", lat: 22.288867, lon: 114.155667 };
-    let targetPt = null; // { name, code, lat, lon, rect }
+    let targetPt = null;
+    let lastCourseBearing = null;
     let estKnots = 12;
 
     let watchId = null, gpsPos = null, userHeading = null, hasAbsCompass = false;
     let followGps = false, headingUp = true, smoothHeading = 0, hasSmoothHeading = false, userConeEl = null;
+
+    // ============ MAP TYPE SWITCHER (Google Maps style) ============
+    const MAP_TYPE_NAMES = { standard: "預設", satellite: "衛星", hybrid: "混合", terrain: "地形" };
+    function setMapType(type) {
+      if (!MAP_TYPE_NAMES[type]) type = "standard";
+      mapType = type;
+      try { localStorage.setItem("hk_fb_map_type", type); } catch (e) {}
+      if (baseTileGroup) {
+        baseTileGroup.clearLayers();
+        if (type === "standard") {
+          L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { className: "osm-base", maxZoom: 18 }).addTo(baseTileGroup);
+        } else if (type === "satellite") {
+          L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 18 }).addTo(baseTileGroup);
+          L.tileLayer("https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/{z}/{x}/{y}.png", { minZoom: 10, maxZoom: 18 }).addTo(baseTileGroup);
+        } else if (type === "hybrid") {
+          L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 18 }).addTo(baseTileGroup);
+          L.tileLayer("https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/{z}/{x}/{y}.png", { minZoom: 10, maxZoom: 18 }).addTo(baseTileGroup);
+          L.tileLayer("https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/label/hk/tc/WGS84/{z}/{x}/{y}.png", { minZoom: 10, maxZoom: 18, opacity: 0.95 }).addTo(baseTileGroup);
+        } else if (type === "terrain") {
+          L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}", { maxZoom: 18 }).addTo(baseTileGroup);
+          L.tileLayer("https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/{z}/{x}/{y}.png", { minZoom: 10, maxZoom: 18 }).addTo(baseTileGroup);
+          L.tileLayer("https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/label/hk/tc/WGS84/{z}/{x}/{y}.png", { minZoom: 10, maxZoom: 18 }).addTo(baseTileGroup);
+        }
+      }
+      // Only apply dark-invert night filter on standard OSM chart (never invert aerial imagery or official terrain!)
+      const vp = document.getElementById("mapViewport");
+      if (vp) vp.classList.toggle("chart-dim", nightChart && type === "standard");
+      document.querySelectorAll("[data-maptype]").forEach(btn => btn.classList.toggle("active", btn.dataset.maptype === type));
+      const lbl = document.getElementById("mapTypeLabel");
+      if (lbl) lbl.textContent = type === "standard" ? "圖層" : MAP_TYPE_NAMES[type];
+    }
+
+    // ============ OFFICIAL SEA OBSTACLE & FAIRWAY ROUTING ENGINE ============
+    function decodeSeaGrid(raw) {
+      const bin = atob(raw.b64);
+      const total = raw.rows * raw.cols;
+      const cells = new Uint8Array(total);
+      let idx = 0;
+      for (let i = 0; i < bin.length && idx < total; i++) {
+        const b = bin.charCodeAt(i);
+        cells[idx++] = b & 3;
+        if (idx < total) cells[idx++] = (b >> 2) & 3;
+        if (idx < total) cells[idx++] = (b >> 4) & 3;
+        if (idx < total) cells[idx++] = (b >> 6) & 3;
+      }
+      return { ...raw, cells };
+    }
+
+    function drawFairways() {
+      if (!fairwayLayer) return;
+      fairwayLayer.clearLayers();
+      if (!showFairways || !fairways.length) return;
+      fairways.forEach(fw => {
+        (fw.rings || []).forEach(ring => {
+          L.polygon(ring, {
+            color: "#38bdf8",
+            weight: 1.2,
+            dashArray: "5,5",
+            opacity: 0.52,
+            fillColor: "#0ea5e9",
+            fillOpacity: 0.11,
+            interactive: false
+          }).addTo(fairwayLayer);
+        });
+      });
+    }
+
+    function pointInRing(lat, lon, ring) {
+      let inside = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const yi = ring[i][0], xi = ring[i][1], yj = ring[j][0], xj = ring[j][1];
+        if (((yi > lat) !== (yj > lat)) && (lon < (xj - xi) * (lat - yi) / (yj - yi + 1e-12) + xi)) inside = !inside;
+      }
+      return inside;
+    }
+    function detectFairwaysAlong(pts) {
+      if (!fairways.length || !pts.length) return [];
+      const names = [];
+      for (let k = 0; k < pts.length; k++) {
+        const [la, lo] = pts[k];
+        for (let f = 0; f < fairways.length; f++) {
+          const fw = fairways[f];
+          if (names.length && names[names.length - 1] === fw.zh) continue;
+          if (names.includes(fw.zh)) continue;
+          for (let r = 0; r < fw.rings.length; r++) {
+            if (pointInRing(la, lo, fw.rings[r])) {
+              names.push(fw.zh);
+              break;
+            }
+          }
+        }
+      }
+      return names;
+    }
+
+    function computeSeaRoute(sLat, sLon, tLat, tLon) {
+      if (!seaGrid) {
+        return { pts: [[sLat, sLon], [tLat, tLon]], isSeaRouted: false, fairwayNames: [] };
+      }
+      const { latMin, latMax, lonMin, lonMax, rows, cols, cells } = seaGrid;
+      if (sLat < latMin - 0.05 || sLat > latMax + 0.05 || tLat < latMin - 0.05 || tLat > latMax + 0.05 ||
+          sLon < lonMin - 0.05 || sLon > lonMax + 0.05 || tLon < lonMin - 0.05 || tLon > lonMax + 0.05) {
+        return { pts: [[sLat, sLon], [tLat, tLon]], isSeaRouted: false, fairwayNames: [] };
+      }
+
+      const toRC = (la, lo) => [
+        Math.max(0, Math.min(rows - 1, Math.floor((latMax - la) / (latMax - latMin) * rows))),
+        Math.max(0, Math.min(cols - 1, Math.floor((lo - lonMin) / (lonMax - lonMin) * cols)))
+      ];
+      const toLL = (r, c) => [
+        latMax - ((r + 0.5) / rows) * (latMax - latMin),
+        lonMin + ((c + 0.5) / cols) * (lonMax - lonMin)
+      ];
+      const snapSea = (r0, c0) => {
+        if (cells[r0 * cols + c0] > 0) return [r0, c0];
+        for (let rad = 1; rad <= 32; rad++) {
+          let best = null, bestD = 1e9;
+          for (let dr = -rad; dr <= rad; dr++) {
+            for (let dc = -rad; dc <= rad; dc++) {
+              if (Math.abs(dr) !== rad && Math.abs(dc) !== rad) continue;
+              const nr = r0 + dr, nc = c0 + dc;
+              if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
+                const v = cells[nr * cols + nc];
+                if (v > 0) {
+                  const d = dr * dr + dc * dc - (v >= 2 ? 0.35 : 0);
+                  if (d < bestD) { bestD = d; best = [nr, nc]; }
+                }
+              }
+            }
+          }
+          if (best) return best;
+        }
+        return [r0, c0];
+      };
+
+      const [sr0, sc0] = toRC(sLat, sLon);
+      const [tr0, tc0] = toRC(tLat, tLon);
+      const [sr, sc] = snapSea(sr0, sc0);
+      const [tr, tc] = snapSea(tr0, tc0);
+      const startId = sr * cols + sc, goalId = tr * cols + tc;
+      if (startId === goalId) {
+        return { pts: [[sLat, sLon], [tLat, tLon]], isSeaRouted: true, fairwayNames: detectFairwaysAlong([[sLat, sLon], [tLat, tLon]]) };
+      }
+
+      // Fast binary-heap A* preferring official Marine Department Fairways (cell===3) & avoiding land (0) and shoreline buffer (1)
+      const N = rows * cols;
+      const gScore = new Float32Array(N);
+      gScore.fill(1e20);
+      const prev = new Int32Array(N);
+      prev.fill(-1);
+      const closed = new Uint8Array(N);
+      const COST = [1e9, 3.2, 1.32, 1.0];
+      const DR = [-1, 1, 0, 0, -1, -1, 1, 1];
+      const DC = [0, 0, -1, 1, -1, 1, -1, 1];
+      const DS = [1, 1, 1, 1, 1.41421356, 1.41421356, 1.41421356, 1.41421356];
+
+      const heapF = [], heapId = [];
+      const hPush = (f, id) => {
+        let i = heapF.length;
+        heapF.push(f); heapId.push(id);
+        while (i > 0) {
+          const p = (i - 1) >> 1;
+          if (heapF[p] <= f) break;
+          heapF[i] = heapF[p]; heapId[i] = heapId[p];
+          i = p;
+        }
+        heapF[i] = f; heapId[i] = id;
+      };
+      const hPop = () => {
+        const top = heapId[0];
+        const lf = heapF.pop(), li = heapId.pop();
+        const len = heapF.length;
+        if (len > 0) {
+          let i = 0;
+          while (true) {
+            let l = (i << 1) + 1, r = l + 1, s = i;
+            if (l < len && heapF[l] < lf) s = l;
+            if (r < len && heapF[r] < (s === i ? lf : heapF[s])) s = r;
+            if (s === i) break;
+            heapF[i] = heapF[s]; heapId[i] = heapId[s];
+            i = s;
+          }
+          heapF[i] = lf; heapId[i] = li;
+        }
+        return top;
+      };
+
+      gScore[startId] = 0;
+      hPush(Math.hypot(tr - sr, tc - sc), startId);
+      let found = false;
+      while (heapId.length) {
+        const u = hPop();
+        if (u === goalId) { found = true; break; }
+        if (closed[u]) continue;
+        closed[u] = 1;
+        const r = (u / cols) | 0, c = u - r * cols;
+        const gu = gScore[u];
+        for (let k = 0; k < 8; k++) {
+          const nr = r + DR[k], nc = c + DC[k];
+          if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
+          const v = nr * cols + nc;
+          if (closed[v]) continue;
+          const cell = cells[v];
+          if (cell === 0) continue;
+          if (k >= 4 && (cells[(r + DR[k]) * cols + c] === 0 || cells[r * cols + (c + DC[k])] === 0)) continue;
+          const ng = gu + DS[k] * COST[cell];
+          if (ng < gScore[v]) {
+            gScore[v] = ng;
+            prev[v] = u;
+            hPush(ng + Math.hypot(tr - nr, tc - nc), v);
+          }
+        }
+      }
+
+      if (!found) {
+        return { pts: [[sLat, sLon], [tLat, tLon]], isSeaRouted: false, fairwayNames: [] };
+      }
+
+      // Reconstruct grid path
+      const rawRC = [];
+      let cur = goalId;
+      while (cur !== -1) {
+        const r = (cur / cols) | 0, c = cur - r * cols;
+        rawRC.push([r, c]);
+        cur = prev[cur];
+      }
+      rawRC.reverse();
+
+      // Safe line-of-sight string-pulling (keeps fairway routing intact & NEVER cuts across land or nearshore!)
+      const lineClear = (a, b) => {
+        const dr = b[0] - a[0], dc = b[1] - a[1];
+        const steps = Math.max(2, Math.ceil(Math.hypot(dr, dc) * 2.2));
+        const minOk = (cells[a[0] * cols + a[1]] >= 2 && cells[b[0] * cols + b[1]] >= 2) ? 2 : 1;
+        let fwA = cells[a[0] * cols + a[1]] === 3 && cells[b[0] * cols + b[1]] === 3;
+        let nonFw = 0;
+        for (let i = 1; i < steps; i++) {
+          const t = i / steps;
+          const rr = Math.round(a[0] + dr * t), cc = Math.round(a[1] + dc * t);
+          const v = cells[rr * cols + cc];
+          if (v < minOk) return false;
+          if (fwA && v < 3) nonFw++;
+        }
+        // If both endpoints are inside an official fairway, don't shortcut far outside the fairway
+        if (fwA && nonFw > 3) return false;
+        return true;
+      };
+
+      const smoothRC = [rawRC[0]];
+      let anchor = 0;
+      while (anchor < rawRC.length - 1) {
+        let far = rawRC.length - 1;
+        while (far > anchor + 1 && !lineClear(rawRC[anchor], rawRC[far])) far--;
+        smoothRC.push(rawRC[far]);
+        anchor = far;
+      }
+
+      const rawPts = rawRC.map(([r, c]) => toLL(r, c));
+      const pts = smoothRC.map(([r, c]) => toLL(r, c));
+      // Anchor exact start/end if they are close to the snapped sea cells
+      if (distM(sLat, sLon, pts[0][0], pts[0][1]) < 420) pts[0] = [sLat, sLon];
+      else pts.unshift([sLat, sLon]);
+      const lastP = pts[pts.length - 1];
+      if (distM(tLat, tLon, lastP[0], lastP[1]) < 420) pts[pts.length - 1] = [tLat, tLon];
+      else pts.push([tLat, tLon]);
+
+      return { pts, isSeaRouted: true, fairwayNames: detectFairwaysAlong(rawPts) };
+    }
 
     // ============ ROTATION ENGINE ============
     function sizeMapToDiagonal() {
@@ -804,7 +1135,7 @@
         else userConeEl.style.display = "none";
       }
       if (targetPt) {
-        const brg = bearingDeg(originPt.lat, originPt.lon, targetPt.lat, targetPt.lon);
+        const brg = hasNum(lastCourseBearing) ? lastCourseBearing : bearingDeg(originPt.lat, originPt.lon, targetPt.lat, targetPt.lon);
         const rel = (headingUp && isFinite(userHeading)) ? deltaAngle(userHeading, brg) : brg;
         document.getElementById("hudArrowSvg").style.transform = `rotate(${rel.toFixed(1)}deg)`;
       }
@@ -1097,22 +1428,51 @@
       if (targetPt.rect) {
         L.polygon(targetPt.rect, { color: "#fbbf24", weight: 3, fillColor: "#fbbf24", fillOpacity: 0.26 }).addTo(courseLayer);
       }
-      const line = [[originPt.lat, originPt.lon], [targetPt.lat, targetPt.lon]];
-      L.polyline(line, { color: "#0f172a", weight: 7, opacity: 0.78 }).addTo(courseLayer);
-      L.polyline(line, { color: "#fbbf24", weight: 3.5, dashArray: "10,7", opacity: 0.98 }).addTo(courseLayer);
+      const routed = computeSeaRoute(originPt.lat, originPt.lon, targetPt.lat, targetPt.lon);
+      const line = routed.pts;
+      L.polyline(line, { color: "#0f172a", weight: 7.5, opacity: 0.82, lineCap: "round", lineJoin: "round" }).addTo(courseLayer);
+      L.polyline(line, { color: "#fbbf24", weight: 3.8, dashArray: "10,6", opacity: 0.98, lineCap: "round", lineJoin: "round" }).addTo(courseLayer);
+
+      // Draw numbered turning waypoints along the sea route
+      for (let i = 1; i < line.length - 1; i++) {
+        const legBrg = bearingDeg(line[i][0], line[i][1], line[i + 1][0], line[i + 1][1]);
+        const legNm = distM(line[i][0], line[i][1], line[i + 1][0], line[i + 1][1]) / 1852;
+        const wpMp = latLonToMpoc(line[i][0], line[i][1], true);
+        L.marker(line[i], {
+          zIndexOffset: 760,
+          icon: L.divIcon({ className: "", html: `<div class="wp-pin">${i}</div>`, iconSize: [0, 0], iconAnchor: [0, 0] })
+        }).bindPopup(`
+          <div style="min-width:165px;font-size:12px;color:#0f172a;line-height:1.45;">
+            <strong>轉向點 WP${i}（MPOC ${wpMp.code}）</strong><br/>
+            下段航向：<strong>${String(Math.round(legBrg) % 360).padStart(3, "0")}°T（${cardinalZH(legBrg)}）</strong><br/>
+            下段距離：${legNm.toFixed(2)} nm
+          </div>
+        `).addTo(courseLayer);
+      }
+
       L.marker([targetPt.lat, targetPt.lon], {
         icon: L.divIcon({ className: "", html: `<div class="target-pin">MPOC ${esc(targetPt.code)}</div>`, iconSize: [0, 0], iconAnchor: [0, 0] }),
         zIndexOffset: 820
       }).addTo(courseLayer);
 
-      const dMeters = distM(originPt.lat, originPt.lon, targetPt.lat, targetPt.lon);
+      let dMeters = 0;
+      for (let i = 1; i < line.length; i++) {
+        dMeters += distM(line[i - 1][0], line[i - 1][1], line[i][0], line[i][1]);
+      }
       const dNm = dMeters / 1852;
-      const brg = bearingDeg(originPt.lat, originPt.lon, targetPt.lat, targetPt.lon);
+      const brg = line.length >= 2
+        ? bearingDeg(line[0][0], line[0][1], line[1][0], line[1][1])
+        : bearingDeg(originPt.lat, originPt.lon, targetPt.lat, targetPt.lon);
+      lastCourseBearing = brg;
       const spd = Math.max(1, Math.min(40, estKnots));
       const etaMins = spd > 0 ? Math.round((dNm / spd) * 60) : 0;
       const etaTxt = etaMins < 60 ? `${Math.max(1, etaMins)} 分鐘` : `${Math.floor(etaMins/60)}h ${etaMins%60}m`;
       const brgStr = `${String(Math.round(brg) % 360).padStart(3, "0")}°T`;
       const hk = wgs84ToHk80(targetPt.lat, targetPt.lon);
+      const wpCount = Math.max(0, line.length - 2);
+      const fwLine = routed.fairwayNames.length
+        ? `<span style="color:var(--cyan);">途經航道：${esc(routed.fairwayNames.slice(0, 4).join(" → "))}${routed.fairwayNames.length > 4 ? " …" : ""}</span><br/>`
+        : (routed.isSeaRouted ? `<span style="color:var(--cyan);">海路避障規劃（${wpCount} 個轉向點）</span><br/>` : "");
 
       document.getElementById("courseHud").classList.add("show");
       document.getElementById("hudTargetBadge").textContent = `MPOC ${targetPt.code}`;
@@ -1127,8 +1487,9 @@
       document.getElementById("kpiDistNm").textContent = `${dNm.toFixed(2)} nm`;
       document.getElementById("kpiEta").textContent = etaTxt;
       document.getElementById("coordDetail").innerHTML =
+        fwLine +
         `範圍：${mp ? formatMpocRangeZH(mp) : "—"}<br/>` +
-        `中心 WGS84：${targetPt.lat.toFixed(5)}, ${targetPt.lon.toFixed(5)} · 距離 ${(dMeters/1000).toFixed(2)} km<br/>` +
+        `海路距離：${(dMeters/1000).toFixed(2)} km${wpCount ? `（${wpCount} 個轉向點）` : ""} · 中心 ${targetPt.lat.toFixed(5)}, ${targetPt.lon.toFixed(5)}<br/>` +
         `DDM：${fmtDDM(targetPt.lat,"N","S")} · ${fmtDDM(targetPt.lon,"E","W")}<br/>` +
         `HK1980：E ${Math.round(hk.E)} · N ${Math.round(hk.N)}`;
       document.getElementById("gmapsLink").href = `https://www.google.com/maps/search/?api=1&query=${targetPt.lat},${targetPt.lon}`;
@@ -1314,9 +1675,11 @@
     async function boot() {
       sizeMapToDiagonal();
       map = L.map("map", { zoomControl: false, attributionControl: false, maxZoom: 18, minZoom: 9 }).setView([22.265, 114.12], 11);
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { className: "osm-base", maxZoom: 18 }).addTo(map);
+      baseTileGroup = L.layerGroup().addTo(map);
+      setMapType(mapType);
       seamarkLayer = L.tileLayer("https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png", { className: "seamark-tiles", maxZoom: 18 }).addTo(map);
 
+      fairwayLayer = L.layerGroup().addTo(map);
       mpocLayer = L.layerGroup().addTo(map);
       courseLayer = L.layerGroup().addTo(map);
       stationLayer = L.layerGroup().addTo(map);
@@ -1328,6 +1691,8 @@
       map.on("zoomend", () => { if (targetPt) updateCourse(false); });
       map.on("dragstart", () => { if (followGps) { followGps = false; syncGpsUI(); } });
       map.on("click", (ev) => {
+        const pop = document.getElementById("mapTypePopover");
+        if (pop && pop.classList.contains("open")) { pop.classList.remove("open"); return; }
         const mp = latLonToMpoc(ev.latlng.lat, ev.latlng.lng, true);
         document.getElementById("cursorBoxInfo").textContent = `已選 MPOC ${mp.code}（${quadDirZH(mp.quad)} · ${ev.latlng.lat.toFixed(4)}, ${ev.latlng.lng.toFixed(4)}）`;
         targetPt = {
@@ -1345,6 +1710,24 @@
         document.getElementById("clearBtn").style.display = "flex";
         updateCourse(false);
         showToast(`已鎖定 MPOC BOX ${mp.code}`);
+      });
+
+      // Map Type Popover (Google Maps style)
+      const mtPop = document.getElementById("mapTypePopover");
+      document.getElementById("mapTypeBtn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        mtPop.classList.toggle("open");
+      });
+      document.getElementById("closeMapTypeBtn").addEventListener("click", () => mtPop.classList.remove("open"));
+      mtPop.querySelectorAll("[data-maptype]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          setMapType(btn.dataset.maptype);
+          mtPop.classList.remove("open");
+          showToast(`地圖類型：${MAP_TYPE_NAMES[btn.dataset.maptype]}`);
+        });
+      });
+      document.addEventListener("click", (e) => {
+        if (!e.target.closest("#mapTypePopover") && !e.target.closest("#mapTypeBtn")) mtPop.classList.remove("open");
       });
 
       const mapCardEl = document.querySelector(".map-card");
@@ -1382,6 +1765,12 @@
         e.currentTarget.textContent = `MPOC Box：${showMpoc ? "開" : "關"}`;
         drawGrids();
       });
+      document.getElementById("tglFairways").addEventListener("click", (e) => {
+        showFairways = !showFairways;
+        e.currentTarget.classList.toggle("on", showFairways);
+        e.currentTarget.textContent = `🛣 航道：${showFairways ? "開" : "關"}`;
+        drawFairways();
+      });
       document.getElementById("tglSeamark").addEventListener("click", (e) => {
         showSeamark = !showSeamark;
         e.currentTarget.classList.toggle("on", showSeamark);
@@ -1398,7 +1787,7 @@
         nightChart = !nightChart;
         e.currentTarget.classList.toggle("on", nightChart);
         e.currentTarget.textContent = `夜視：${nightChart ? "開" : "關"}`;
-        document.getElementById("mapViewport").classList.toggle("chart-dim", nightChart);
+        document.getElementById("mapViewport").classList.toggle("chart-dim", nightChart && mapType === "standard");
       });
       document.getElementById("refreshAisBtn").addEventListener("click", () => loadVessels(true));
 
@@ -1441,10 +1830,16 @@
         catch { showToast(txt); }
       });
 
-      try {
-        const sResp = await fetch("./stations.json");
-        stations = (await sResp.json()).stations || [];
-      } catch (e) {}
+      const [sRes, gRes, fRes] = await Promise.allSettled([
+        fetch("./stations.json").then(r => r.json()),
+        fetch("./sea_grid.json").then(r => r.json()),
+        fetch("./fairways.json").then(r => r.json())
+      ]);
+      if (sRes.status === "fulfilled") stations = sRes.value.stations || [];
+      if (gRes.status === "fulfilled" && gRes.value && gRes.value.b64) seaGrid = decodeSeaGrid(gRes.value);
+      if (fRes.status === "fulfilled") fairways = fRes.value.fairways || [];
+
+      drawFairways();
       drawStations();
       await loadVessels(false);
       drawGrids();
