@@ -1,9 +1,9 @@
-name: Daily HKFSD Fleet Audit
+name: Monthly HKFSD Fleet Audit
 
 on:
   schedule:
-    # Run every day at 05:15 HKT (21:15 UTC previous day), offset from the :00/:30 AIS job
-    - cron: '15 21 * * *'
+    # Run once a month on the 1st at 09:15 HKT (01:15 UTC), offset from the :00/:30 AIS job
+    - cron: '15 1 1 * *'
   workflow_dispatch:
 
 permissions:

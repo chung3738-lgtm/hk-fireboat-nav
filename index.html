@@ -735,7 +735,7 @@
           <span style="font-size:10.5px;color:var(--green);font-weight:700;">每 30 分鐘更新</span>
         </div>
         <div class="fleet-audit-bar" id="fleetAuditBar">
-          <span id="fleetCheckText">每日核對：載入中…</span>
+          <span id="fleetCheckText">每月核對：載入中…</span>
           <button id="toggleFleetLogBtn" type="button" class="mini-btn">改動紀錄</button>
         </div>
         <div id="fleetChangelogBox" class="fleet-changelog"></div>
@@ -750,7 +750,7 @@
       </section>
 
       <div class="footer-note">
-        AIS：ShipFinder / MarineTraffic（每 30 分鐘自動更新）· 每日 05:15 HKT 自動核對消防處官網及 AIS 船隊改動 · 局站：CSDI · 航標：OpenSeaMap
+        AIS：ShipFinder / MarineTraffic（每 30 分鐘自動更新）· 每月 1 號 09:15 HKT 自動核對消防處官網及 AIS 船隊改動 · 局站：CSDI · 航標：OpenSeaMap
       </div>
     </div>
   </main>
@@ -2330,10 +2330,10 @@
           const statusLbl = fleetStatus.hasChangesToday
             ? "🔔 有船隊改動"
             : (fleetStatus.officialCheckedOk === false ? "官網暫未能連線" : "無船隻改動");
-          checkTxtEl.innerHTML = `每日核對：${esc(fleetStatus.lastCheckedDate)} · <span class="${badgeCls}">${statusLbl}</span>`;
+          checkTxtEl.innerHTML = `每月核對：${esc(fleetStatus.lastCheckedDate)} · <span class="${badgeCls}">${statusLbl}</span>`;
           checkTxtEl.title = `上次核對：${fleetStatus.lastCheckedAt || fleetStatus.lastCheckedDate}\n${fleetStatus.summary || ""}`;
         } else {
-          checkTxtEl.textContent = "每日 05:15 HKT 自動核對船隊";
+          checkTxtEl.textContent = "每月 1 號 09:15 HKT 自動核對船隊";
         }
       }
       if (logBtnEl && logBoxEl) {
