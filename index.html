@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="滅火輪導航" />
-  <title>香港滅火輪及海圖格網導航 — Box Number 航向導航</title>
+  <title>香港滅火輪實時船位及 MPOC Box 導航</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="./icon-192.png" />
@@ -29,6 +29,7 @@
       --amber: #fbbf24;
       --amber-bg: rgba(251, 191, 36, 0.16);
       --green: #4ade80;
+      --green-bg: rgba(74, 222, 128, 0.16);
       --shadow: 0 4px 22px rgba(0, 0, 0, 0.42);
     }
     *, *::before, *::after { box-sizing: border-box; }
@@ -42,7 +43,7 @@
     button { cursor: pointer; }
     a { color: inherit; text-decoration: none; }
 
-    /* Sticky Header + Box Input */
+    /* Sticky Header + MPOC Box Input */
     .topbar {
       position: sticky; top: 0; z-index: 40;
       background: rgba(11, 22, 40, 0.94);
@@ -62,7 +63,7 @@
       display: flex; align-items: center; justify-content: center;
       box-shadow: 0 2px 8px rgba(239, 68, 68, 0.45);
     }
-    .brand-title { font-size: 15.5px; font-weight: 800; line-height: 1.15; white-space: nowrap; }
+    .brand-title { font-size: 15px; font-weight: 800; line-height: 1.15; white-space: nowrap; }
     .brand-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .gps-pill {
@@ -81,10 +82,7 @@
       border-radius: 12px; display: flex; align-items: center; gap: 6px; padding: 3px 4px 3px 10px;
     }
     .search-box:focus-within { border-color: var(--amber); box-shadow: 0 0 0 3px var(--amber-bg); }
-    .search-input {
-      flex: 1; min-width: 0; padding: 7px 2px; font-size: 14px; outline: none;
-      text-transform: none;
-    }
+    .search-input { flex: 1; min-width: 0; padding: 7px 2px; font-size: 14px; outline: none; }
     .search-input::placeholder { color: #64748b; }
     .clear-btn {
       width: 26px; height: 26px; border-radius: 50%; display: none;
@@ -102,8 +100,8 @@
       display: grid; grid-template-columns: 1fr; gap: 10px;
     }
     @media (min-width: 980px) {
-      .shell { grid-template-columns: 1fr 390px; gap: 14px; padding: 14px; align-items: start; }
-      .side-col { position: sticky; top: 116px; max-height: calc(100vh - 130px); overflow-y: auto; }
+      .shell { grid-template-columns: 1fr 400px; gap: 14px; padding: 14px; align-items: start; }
+      .side-col { position: sticky; top: 114px; max-height: calc(100vh - 128px); overflow-y: auto; }
     }
     .map-col, .side-col { min-width: 0; max-width: 100%; display: flex; flex-direction: column; gap: 10px; }
 
@@ -113,7 +111,7 @@
     }
     .map-card { padding: 0; overflow: hidden; }
 
-    /* Bridge Course HUD pinned directly above the chart */
+    /* Bridge Course HUD */
     .course-hud {
       display: none;
       background: #07101f; border-bottom: 2px solid var(--amber);
@@ -121,7 +119,7 @@
       grid-template-columns: 1fr auto; gap: 8px; align-items: center;
     }
     .course-hud.show { display: grid; }
-    .hud-main { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; min-width: 0; }
+    .hud-main { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
     .hud-box-badge {
       display: inline-block; padding: 2px 8px; border-radius: 6px;
       background: var(--amber); color: #0f172a; font-weight: 900; font-size: 13px;
@@ -136,15 +134,15 @@
       display: flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
 
-    /* Rotating Map Viewport (gap-free diagonal canvas) */
+    /* Rotating Map Viewport */
     .map-viewport {
-      position: relative; width: 100%; height: 440px; overflow: hidden;
+      position: relative; width: 100%; height: 450px; overflow: hidden;
       background: #0b1628;
       --map-rot: 0deg;
       --map-counter-rot: 0deg;
     }
     @media (min-width: 980px) {
-      .map-viewport { height: calc(100vh - 238px); min-height: 500px; }
+      .map-viewport { height: calc(100vh - 238px); min-height: 510px; }
     }
     #map {
       position: absolute; left: 50%; top: 50%;
@@ -205,6 +203,7 @@
     }
     .pill.on { background: rgba(56, 189, 248, 0.18); border-color: var(--cyan); color: var(--cyan); }
     .pill.on-amber { background: var(--amber); border-color: var(--amber); color: #0f172a; }
+    .pill.on-green { background: var(--green-bg); border-color: var(--green); color: var(--green); }
     .pill.on-red { background: var(--red-bg); border-color: var(--red); color: #fca5a5; }
 
     .cursor-bar {
@@ -214,36 +213,56 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* Map Markers (upright counter-rotated) */
-    .fb-marker {
+    /* Shore Station Markers (smaller square badges so live ships stand out!) */
+    .st-pin {
       display: flex; align-items: center; justify-content: center;
-      width: 30px; height: 30px; border-radius: 9px;
-      background: #dc2626; color: #fff; border: 2px solid #fff;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+      width: 22px; height: 22px; border-radius: 6px;
+      background: rgba(15, 23, 42, 0.9); color: #fca5a5; border: 1.5px solid #ef4444;
+      font-size: 10px; font-weight: 900;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.45);
       transform: translate(-50%, -50%) rotate(var(--map-counter-rot, 0deg));
       transition: transform 0.22s ease-out;
     }
-    .fb-marker.rescue { background: #ea580c; }
-    .fb-marker.support { background: #0284c7; }
-    .fb-label {
-      position: absolute; top: 100%; left: 50%; margin-top: 2px;
-      transform: translateX(-50%);
-      padding: 0 4px; border-radius: 4px;
-      background: rgba(7, 16, 31, 0.88); color: #f8fafc;
-      font-size: 10px; font-weight: 700; white-space: nowrap;
-      border: 1px solid rgba(255,255,255,0.2);
+    .st-pin.rescue { color: #fdba74; border-color: #f97316; }
+    .st-pin.support { color: #7dd3fc; border-color: #0284c7; }
+
+    /* Live Fireboat Vessel Markers at Sea */
+    .vessel-wrap {
+      position: relative; width: 34px; height: 34px;
+      margin-left: -17px; margin-top: -17px;
+      display: flex; align-items: center; justify-content: center;
     }
+    .vessel-pulse {
+      position: absolute; inset: -4px; border-radius: 50%;
+      background: rgba(74, 222, 128, 0.35);
+      animation: pulse 1.8s ease-out infinite;
+    }
+    .vessel-hull {
+      position: relative; width: 30px; height: 30px;
+      display: flex; align-items: center; justify-content: center;
+      filter: drop-shadow(0 2px 5px rgba(0,0,0,0.75));
+    }
+    .vessel-tag {
+      position: absolute; top: 100%; left: 50%; margin-top: 1px;
+      transform: translateX(-50%) rotate(var(--map-counter-rot, 0deg));
+      padding: 0 5px; border-radius: 4px;
+      background: #dc2626; color: #fff; border: 1.5px solid #fff;
+      font-size: 10px; font-weight: 900; white-space: nowrap; line-height: 1.3;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.55);
+      transition: transform 0.22s ease-out;
+    }
+    .vessel-tag.moving { background: #16a34a; }
 
     .grid-box-label {
       display: inline-block;
       font-size: 10.5px; font-weight: 800; line-height: 1;
-      color: rgba(251, 191, 36, 0.86);
-      text-shadow: 0 1px 3px rgba(0,0,0,0.95), 0 0 6px rgba(0,0,0,0.85);
+      color: rgba(251, 191, 36, 0.9);
+      text-shadow: 0 1px 3px rgba(0,0,0,0.95), 0 0 6px rgba(0,0,0,0.9);
       white-space: nowrap; pointer-events: none;
       transform: translate(-50%, -50%) rotate(var(--map-counter-rot, 0deg));
       font-variant-numeric: tabular-nums;
     }
-    .grid-box-label.hk80 { color: rgba(56, 189, 248, 0.78); font-size: 9.5px; }
+    .grid-box-label.hk80 { color: rgba(56, 189, 248, 0.72); font-size: 9.5px; }
     .target-pin {
       display: inline-block; width: max-content;
       padding: 3px 9px; border-radius: 999px; font-weight: 900; font-size: 11.5px;
@@ -252,7 +271,7 @@
       transform: translate(-50%, -50%) rotate(var(--map-counter-rot, 0deg));
     }
 
-    /* Live Boat GPS dot + heading cone */
+    /* Live User Boat GPS Dot */
     .user-dot-wrap { position: relative; width: 22px; height: 22px; }
     .user-cone {
       position: absolute; left: 50%; top: 50%; width: 84px; height: 84px;
@@ -273,7 +292,7 @@
       100% { transform: scale(1.9); opacity: 0; }
     }
 
-    /* Side Panel Cards */
+    /* Side Panel */
     .nav-card { border-left: 4px solid var(--amber); display: flex; flex-direction: column; gap: 8px; }
     .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
     .kpi {
@@ -298,25 +317,27 @@
 
     .notice-box {
       font-size: 11.5px; line-height: 1.45; color: #cbd5e1;
-      background: rgba(251, 191, 36, 0.1); border: 1px dashed rgba(251, 191, 36, 0.45);
+      background: rgba(56, 189, 248, 0.09); border: 1px dashed rgba(56, 189, 248, 0.45);
       border-radius: 10px; padding: 8px 10px;
     }
 
-    .station-list { display: flex; flex-direction: column; gap: 7px; }
+    .list-box { display: flex; flex-direction: column; gap: 7px; }
     .st-item {
       border: 1px solid var(--border); background: var(--bg);
       border-radius: 11px; padding: 9px 10px;
       display: flex; flex-direction: column; gap: 3px;
     }
+    .st-item.moving { border-color: rgba(74, 222, 128, 0.55); background: rgba(20, 83, 45, 0.16); }
     .st-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
     .st-name { font-size: 13.5px; font-weight: 800; }
     .st-badge {
       font-size: 10.5px; font-weight: 800; padding: 1px 7px; border-radius: 999px;
       background: var(--red-bg); color: #fca5a5; white-space: nowrap; flex-shrink: 0;
     }
-    .st-badge.rescue { background: rgba(234, 88, 12, 0.22); color: #fdba74; }
+    .st-badge.live { background: var(--green-bg); color: var(--green); }
+    .st-badge.amber { background: var(--amber-bg); color: var(--amber); }
     .st-badge.support { background: var(--cyan-bg); color: var(--cyan); }
-    .st-sub { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
+    .st-sub { font-size: 11.5px; color: var(--muted); line-height: 1.35; font-variant-numeric: tabular-nums; }
     .st-actions { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 3px; }
     .mini-btn {
       padding: 4px 8px; border-radius: 7px; font-size: 11px; font-weight: 700;
@@ -324,27 +345,7 @@
       white-space: nowrap;
     }
     .mini-btn.go { border-color: var(--amber); color: var(--amber); background: var(--amber-bg); }
-
-    /* Modal for calibrating / importing custom Box Number table */
-    .modal-bg {
-      position: fixed; inset: 0; z-index: 2000;
-      background: rgba(2, 6, 23, 0.8); display: none;
-      align-items: center; justify-content: center; padding: 14px;
-    }
-    .modal-bg.open { display: flex; }
-    .modal-card {
-      width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto;
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 16px; padding: 15px; display: flex; flex-direction: column; gap: 10px;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
-    }
-    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .field { display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; color: var(--muted); }
-    .field input, .field select, .field textarea {
-      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
-      padding: 7px 9px; color: var(--fg); font-size: 13px; width: 100%;
-    }
-    .field textarea { min-height: 82px; font-family: ui-monospace, monospace; font-size: 11.5px; }
+    .mini-btn.ais { border-color: var(--green); color: var(--green); background: var(--green-bg); }
 
     .toast {
       position: fixed; left: 50%; bottom: max(18px, calc(12px + env(safe-area-inset-bottom)));
@@ -367,8 +368,8 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20c2 1 4 1 6 0s4-1 6 0 4 1 6 0"/><path d="M4 17l2-6h12l2 6"/><path d="M9 11V6h6v5"/><path d="M12 6V3"/></svg>
           </div>
           <div style="min-width:0;">
-            <div class="brand-title">香港滅火輪及海圖格網導航</div>
-            <div class="brand-sub">14 個消防船站 · HK1980 / Box Number 航向</div>
+            <div class="brand-title">香港滅火輪實時船位 · MPOC Box</div>
+            <div class="brand-sub">海上 AIS 實時船位 + 1'×1' MPOC 格網導航</div>
           </div>
         </div>
         <button id="gpsBtn" type="button" class="gps-pill" aria-label="開啟船隻實時 GPS 定位">
@@ -379,7 +380,7 @@
 
       <div class="search-box">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="color:var(--amber);flex-shrink:0;"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
-        <input id="boxInput" type="search" class="search-input" autocomplete="off" placeholder="輸入 Box Number（例：S10）、HK80 座標或滅火輪名" />
+        <input id="boxInput" type="search" class="search-input" autocomplete="off" placeholder="輸入 MPOC Box（例：1008、1709）或滅火輪（例：FB1、精英號）" />
         <button id="clearBtn" type="button" class="clear-btn" aria-label="清除">×</button>
         <button id="goBtn" type="button" class="go-btn">開航去</button>
       </div>
@@ -390,11 +391,11 @@
     <!-- Map Column -->
     <div class="map-col">
       <div class="card map-card">
-        <!-- Bridge HUD -->
+        <!-- Bridge Course HUD -->
         <div id="courseHud" class="course-hud" aria-live="polite">
           <div>
             <div class="hud-main">
-              <span id="hudTargetBadge" class="hud-box-badge">BOX —</span>
+              <span id="hudTargetBadge" class="hud-box-badge">MPOC —</span>
               <span id="hudTargetName" style="font-size:13px;font-weight:800;">—</span>
             </div>
             <div class="hud-metrics" style="margin-top:3px;">
@@ -433,33 +434,36 @@
             <button id="fabLocateBtn" type="button" class="map-fab" title="定位去我船位置" aria-label="定位去我船位置">
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="7"/></svg>
             </button>
-            <button id="fabAllBtn" type="button" class="map-fab" title="睇晒全港滅火輪局">全港</button>
+            <button id="fabAllBtn" type="button" class="map-fab" title="睇晒全港滅火輪">全港</button>
           </div>
         </div>
 
         <div class="map-toolbar">
-          <button id="tglSeamark" type="button" class="pill on">⚓ 航標圖層：開</button>
-          <button id="tglBoxGrid" type="button" class="pill on-amber">Box 格網：開</button>
-          <button id="tglHk80Grid" type="button" class="pill on">HK1980 網：開</button>
-          <button id="tglNight" type="button" class="pill on">海圖夜視：開</button>
-          <button id="openCalBtn" type="button" class="pill">⚙ 校準 / 匯入 Box 表</button>
+          <button id="tglVessels" type="button" class="pill on-green">🚢 滅火輪實時：開</button>
+          <button id="tglMpoc" type="button" class="pill on-amber">MPOC Box：開</button>
+          <button id="tglSeamark" type="button" class="pill on">⚓ 航標：開</button>
+          <button id="tglStations" type="button" class="pill on">局站：開</button>
+          <button id="tglHk80" type="button" class="pill">HK80網：關</button>
+          <button id="tglNight" type="button" class="pill on">夜視：開</button>
+          <button id="refreshAisBtn" type="button" class="pill">↻ 刷新船位</button>
         </div>
 
         <div class="cursor-bar">
-          <span id="cursorBoxInfo">點地圖任何一格即可設定為目標航點</span>
-          <span id="cursorCoord">HK80 / WGS84</span>
+          <span id="cursorBoxInfo">點地圖任何 MPOC 方格即規劃航線</span>
+          <span id="aisUpdatedBar">載入緊船位…</span>
         </div>
       </div>
     </div>
 
     <!-- Side / Info Column -->
     <div class="side-col">
+      <!-- Live Navigation Dashboard -->
       <section class="card nav-card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
           <span style="font-size:12px;color:var(--muted);font-weight:700;">海上航向儀表板</span>
-          <span id="originBadge" style="font-size:11.5px;color:var(--cyan);font-weight:700;">起點：中區滅火輪局</span>
+          <span id="originBadge" style="font-size:11.5px;color:var(--cyan);font-weight:700;">起點：1號滅火輪 精英號</span>
         </div>
-        <div id="destTitle" style="font-size:15px;font-weight:800;">請輸入 Box Number 或點按地圖方格</div>
+        <div id="destTitle" style="font-size:15px;font-weight:800;">請輸入 MPOC Box 或點按地圖方格</div>
 
         <div class="kpi-grid">
           <div class="kpi">
@@ -488,89 +492,43 @@
         </div>
 
         <div class="btn-row">
-          <button id="copyCoordBtn" type="button" class="btn btn-amber">複製目標座標</button>
+          <button id="copyCoordBtn" type="button" class="btn btn-amber">複製座標 / Box</button>
           <a id="gmapsLink" href="https://www.google.com/maps/" target="_blank" rel="noopener" class="btn btn-blue">Google Maps 位置</a>
         </div>
       </section>
 
-      <div class="notice-box">
-        ⚠️ <strong>重要說明：</strong>香港警務處「水警行動圖 Box Number」屬部門內部行動格網，並未公開發佈。本 App 內置：
-        ① <strong>官方 HK1980 方格網</strong>（實測換算誤差 &lt; 1 米）；
-        ② <strong>可自訂示範 Box 格網</strong>（預設 2 公里一格，點「<strong>⚙ 校準 / 匯入 Box 表</strong>」即可貼上你工作用嘅對照 JSON 或調整起點與格大小）。<br/>
-        ※ 僅供參考，實際航行請以海事處官方電子海圖 (ENC/eSeaGo)、雷達、AIS 及瞭望為準。
-      </div>
-
-      <section class="card" style="display:flex;flex-direction:column;gap:8px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-          <div style="font-size:13px;font-weight:800;">最近滅火輪站／支援基地</div>
-          <span style="font-size:11px;color:var(--muted);">按目標海里排序</span>
-        </div>
-        <div id="nearestList" class="station-list"></div>
-      </section>
-
+      <!-- Live Vessels Panel -->
       <section class="card" style="display:flex;flex-direction:column;gap:8px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-          <div style="font-size:13px;font-weight:800;">全港消防滅火輪駐守位置（<span id="stCount">14</span>）</div>
+          <div style="font-size:13px;font-weight:800;">🚢 消防滅火輪實時海上位置（<span id="liveVesselCount">0</span> 艘）</div>
+          <span style="font-size:10.5px;color:var(--green);font-weight:700;">每 30 分鐘自動更新</span>
         </div>
-        <div style="display:flex;gap:5px;flex-wrap:wrap;">
-          <button type="button" class="pill on-red" data-cat="all">全部</button>
-          <button type="button" class="pill" data-cat="main">主力滅火輪局</button>
-          <button type="button" class="pill" data-cat="rescue">海上救援／潛水</button>
-          <button type="button" class="pill" data-cat="support">支援／離島</button>
+        <div id="vesselList" class="list-box"></div>
+      </section>
+
+      <!-- MPOC Info Box -->
+      <div class="notice-box">
+        🧭 <strong>MPOC Box 定義（已核對香港民航處 NOTAM `C0555/26`）：</strong>
+        採用 <strong>1′ 緯度 × 1′ 經度</strong> 經緯格網，前兩位係<strong>緯度分</strong>（22°XX′N）、後兩位係<strong>經度分</strong>（114°YY′E）。例如南丫島南面 <strong>`MPOC BOX 1008`</strong> = 22°10′–11′N, 114°08′–09′E；<strong>`1108`</strong> = 22°11′–12′N, 114°08′–09′E；維港中環對開 = <strong>`1709`</strong>。<br/>
+        ※ 113°E 西面海域（屯門／機場一帶）標示 <strong>`W`</strong> 區隔（例如 `W1954` = 22°19′N, 113°54′E），亦可直接輸入四位數搵格。<br/>
+        ※ 實時船位由公開 AIS（ShipFinder / MarineTraffic）同步，僅供參考；實際開船請以海事處官方電子海圖 (ENC/eSeaGo)、雷達、AIS 及瞭望為準。
+      </div>
+
+      <!-- Nearest Stations -->
+      <section class="card" style="display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <div style="font-size:13px;font-weight:800;">最近滅火輪局／支援基地</div>
+          <span style="font-size:11px;color:var(--muted);">按目標海里排序</span>
         </div>
-        <div id="stationList" class="station-list"></div>
+        <div id="nearestList" class="list-box"></div>
       </section>
 
       <div class="footer-note">
-        滅火輪局座標：香港政府 CSDI 空間數據共享平台 (`FireStations`) 及消防處公開資料<br/>
-        海圖航標圖層：OpenSeaMap / OpenStreetMap（免 API Key）
+        船隊 AIS 數據：ShipFinder / MarineTraffic 公開接收（GitHub Actions 每 30 分鐘自動刷新 `vessels.json`）<br/>
+        滅火輪局座標：香港政府 CSDI `FireStations` · 航標：OpenSeaMap / OpenStreetMap
       </div>
     </div>
   </main>
-
-  <!-- Box Grid Calibration / Import Modal -->
-  <div id="calModal" class="modal-bg" role="dialog" aria-modal="true" aria-label="校準或匯入 Box Number 表">
-    <div class="modal-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong style="font-size:15px;">⚙ 校準／匯入行動圖 Box 表</strong>
-        <button id="closeCalBtn" type="button" class="pill">關閉</button>
-      </div>
-      <div style="font-size:12px;color:var(--muted);line-height:1.45;">
-        如你手頭有實際水警／消防行動圖格網參數，可喺呢度設定起點 HK80 座標同格大小；或直接貼上自訂 JSON 對照表，設定會儲存喺你部手機瀏覽器。
-      </div>
-      <div class="field-grid">
-        <label class="field">西邊起點 Easting (HK80)
-          <input id="cfgE0" type="number" step="100" />
-        </label>
-        <label class="field">北邊起點 Northing (HK80)
-          <input id="cfgN0" type="number" step="100" />
-        </label>
-        <label class="field">每格邊長（米）
-          <select id="cfgStep">
-            <option value="500">500 m</option>
-            <option value="1000">1,000 m (1 km)</option>
-            <option value="1852">1,852 m (1 海里)</option>
-            <option value="2000">2,000 m (2 km)</option>
-            <option value="4000">4,000 m (4 km)</option>
-          </select>
-        </label>
-        <label class="field">編號格式
-          <select id="cfgFmt">
-            <option value="rowcol">字母列 + 數字欄（例：S10）</option>
-            <option value="colrow">字母欄 + 數字列（例：J19）</option>
-            <option value="num">純數字（例：1018）</option>
-          </select>
-        </label>
-      </div>
-      <label class="field">進階：匯入自訂 Box JSON 對照表（可留空）
-        <textarea id="cfgJson" placeholder='例：{"B12": [22.2885, 114.1556], "C05": {"lat": 22.248, "lon": 114.149}}'></textarea>
-      </label>
-      <div class="btn-row">
-        <button id="resetCalBtn" type="button" class="btn">重設示範網格</button>
-        <button id="saveCalBtn" type="button" class="btn btn-amber">儲存並重畫格網</button>
-      </div>
-    </div>
-  </div>
 
   <div id="toast" class="toast"></div>
 
@@ -579,148 +537,93 @@
   (function () {
     "use strict";
 
-    // ============ OFFICIAL HK1980 (EPSG:2326) <-> WGS84 (Verified < 1m error vs CSDI) ============
+    // ============ HK1980 (EPSG:2326) <-> WGS84 (Verified < 1m error vs CSDI) ============
     const HK_A = 6378388.0, HK_F = 1 / 297.0;
-    const HK_E2 = 2 * HK_F - HK_F * HK_F;
-    const HK_E4 = HK_E2 * HK_E2, HK_E6 = HK_E4 * HK_E2;
+    const HK_E2 = 2 * HK_F - HK_F * HK_F, HK_E4 = HK_E2 ** 2, HK_E6 = HK_E4 * HK_E2;
     const HK_EP2 = HK_E2 / (1 - HK_E2);
     const PHI0 = (22 + 18 / 60 + 43.68 / 3600) * Math.PI / 180;
     const LAM0 = (114 + 10 / 60 + 42.80 / 3600) * Math.PI / 180;
-    const E0 = 836694.05, N0 = 819069.80;
-    const DLAT_SEC = 5.5, DLON_SEC = -8.8;
-
-    function meridianArc(phi) {
-      return HK_A * (
-        (1 - HK_E2 / 4 - 3 * HK_E4 / 64 - 5 * HK_E6 / 256) * phi
-        - (3 * HK_E2 / 8 + 3 * HK_E4 / 32 + 45 * HK_E6 / 1024) * Math.sin(2 * phi)
-        + (15 * HK_E4 / 256 + 45 * HK_E6 / 1024) * Math.sin(4 * phi)
-        - (35 * HK_E6 / 3072) * Math.sin(6 * phi)
-      );
+    const E0 = 836694.05, N0 = 819069.80, DLAT_SEC = 5.5, DLON_SEC = -8.8;
+    function mArc(phi) {
+      return HK_A * ((1 - HK_E2/4 - 3*HK_E4/64 - 5*HK_E6/256)*phi - (3*HK_E2/8 + 3*HK_E4/32 + 45*HK_E6/1024)*Math.sin(2*phi) + (15*HK_E4/256 + 45*HK_E6/1024)*Math.sin(4*phi) - (35*HK_E6/3072)*Math.sin(6*phi));
     }
-    const M0 = meridianArc(PHI0);
-
+    const M0 = mArc(PHI0);
     function wgs84ToHk80(lat, lon) {
-      const phi = (lat + DLAT_SEC / 3600) * Math.PI / 180;
-      const lam = (lon + DLON_SEC / 3600) * Math.PI / 180;
-      const sinP = Math.sin(phi), cosP = Math.cos(phi), tanP = Math.tan(phi);
-      const nu = HK_A / Math.sqrt(1 - HK_E2 * sinP * sinP);
-      const T = tanP * tanP, C = HK_EP2 * cosP * cosP;
-      const A = (lam - LAM0) * cosP;
-      const mVal = meridianArc(phi);
-      const E = E0 + nu * (A + (1 - T + C) * A ** 3 / 6 + (5 - 18 * T + T * T + 72 * C - 58 * HK_EP2) * A ** 5 / 120);
-      const N = N0 + (mVal - M0 + nu * tanP * (A * A / 2 + (5 - T + 9 * C + 4 * C * C) * A ** 4 / 24 + (61 - 58 * T + T * T + 600 * C - 330 * HK_EP2) * A ** 6 / 720));
-      return { E, N };
+      const phi = (lat + DLAT_SEC/3600)*Math.PI/180, lam = (lon + DLON_SEC/3600)*Math.PI/180;
+      const s = Math.sin(phi), c = Math.cos(phi), t = Math.tan(phi);
+      const nu = HK_A/Math.sqrt(1 - HK_E2*s*s), T = t*t, C = HK_EP2*c*c, A = (lam - LAM0)*c;
+      return {
+        E: E0 + nu*(A + (1-T+C)*A**3/6 + (5-18*T+T*T+72*C-58*HK_EP2)*A**5/120),
+        N: N0 + (mArc(phi) - M0 + nu*t*(A*A/2 + (5-T+9*C+4*C*C)*A**4/24 + (61-58*T+T*T+600*C-330*HK_EP2)*A**6/720))
+      };
+    }
+    function hk80ToWgs84(E, N) {
+      const mu = (M0 + (N - N0))/(HK_A*(1 - HK_E2/4 - 3*HK_E4/64 - 5*HK_E6/256));
+      const e1 = (1 - Math.sqrt(1 - HK_E2))/(1 + Math.sqrt(1 - HK_E2));
+      const p1 = mu + (3*e1/2 - 27*e1**3/32)*Math.sin(2*mu) + (21*e1**2/16 - 55*e1**4/32)*Math.sin(4*mu) + (151*e1**3/96)*Math.sin(6*mu) + (1097*e1**4/512)*Math.sin(8*mu);
+      const s = Math.sin(p1), c = Math.cos(p1), t = Math.tan(p1);
+      const nu = HK_A/Math.sqrt(1 - HK_E2*s*s), rho = HK_A*(1-HK_E2)/Math.pow(1-HK_E2*s*s, 1.5);
+      const T = t*t, C = HK_EP2*c*c, D = (E - E0)/nu;
+      const phi = p1 - (nu*t/rho)*(D*D/2 - (5+3*T+10*C-4*C*C-9*HK_EP2)*D**4/24 + (61+90*T+298*C+45*T*T-252*HK_EP2-3*C*C)*D**6/720);
+      const lam = LAM0 + (D - (1+2*T+C)*D**3/6 + (5-2*C+28*T-3*C*C+8*HK_EP2+24*T*T)*D**5/120)/c;
+      return { lat: phi*180/Math.PI - DLAT_SEC/3600, lon: lam*180/Math.PI - DLON_SEC/3600 };
     }
 
-    function hk80ToWgs84(E, N) {
-      const dE = E - E0;
-      const mu = (M0 + (N - N0)) / (HK_A * (1 - HK_E2 / 4 - 3 * HK_E4 / 64 - 5 * HK_E6 / 256));
-      const e1 = (1 - Math.sqrt(1 - HK_E2)) / (1 + Math.sqrt(1 - HK_E2));
-      const phi1 = mu
-        + (3 * e1 / 2 - 27 * e1 ** 3 / 32) * Math.sin(2 * mu)
-        + (21 * e1 ** 2 / 16 - 55 * e1 ** 4 / 32) * Math.sin(4 * mu)
-        + (151 * e1 ** 3 / 96) * Math.sin(6 * mu)
-        + (1097 * e1 ** 4 / 512) * Math.sin(8 * mu);
-      const sin1 = Math.sin(phi1), cos1 = Math.cos(phi1), tan1 = Math.tan(phi1);
-      const nu1 = HK_A / Math.sqrt(1 - HK_E2 * sin1 * sin1);
-      const rho1 = HK_A * (1 - HK_E2) / Math.pow(1 - HK_E2 * sin1 * sin1, 1.5);
-      const T1 = tan1 * tan1, C1 = HK_EP2 * cos1 * cos1;
-      const D = dE / nu1;
-      const phi = phi1 - (nu1 * tan1 / rho1) * (
-        D * D / 2
-        - (5 + 3 * T1 + 10 * C1 - 4 * C1 * C1 - 9 * HK_EP2) * D ** 4 / 24
-        + (61 + 90 * T1 + 298 * C1 + 45 * T1 * T1 - 252 * HK_EP2 - 3 * C1 * C1) * D ** 6 / 720
-      );
-      const lam = LAM0 + (D - (1 + 2 * T1 + C1) * D ** 3 / 6 + (5 - 2 * C1 + 28 * T1 - 3 * C1 * C1 + 8 * HK_EP2 + 24 * T1 * T1) * D ** 5 / 120) / cos1;
+    // ============ OFFICIAL MPOC BOX (1' LAT × 1' LON, VERIFIED VS HK NOTAM C0555/26) ============
+    // Example from NOTAM C0555/26: 221000N1140800E..221200N1140900E => MPOC BOX 1008, 1108
+    function latLonToMpoc(lat, lon) {
+      const latDeg = Math.floor(lat);
+      const latMin = Math.floor((lat - latDeg) * 60 + 1e-9);
+      const lonDeg = Math.floor(lon);
+      const lonMin = Math.floor((lon - lonDeg) * 60 + 1e-9);
+      const yy = String(latMin).padStart(2, "0");
+      const xx = String(lonMin).padStart(2, "0");
+      const isWest = lonDeg < 114;
+      const code = isWest ? `W${yy}${xx}` : `${yy}${xx}`;
+      const swLat = latDeg + latMin / 60;
+      const swLon = lonDeg + lonMin / 60;
       return {
-        lat: phi * 180 / Math.PI - DLAT_SEC / 3600,
-        lon: lam * 180 / Math.PI - DLON_SEC / 3600
+        code,
+        shortLabel: `${yy}${xx}`,
+        isWest,
+        latDeg, latMin, lonDeg, lonMin,
+        swLat, swLon,
+        neLat: swLat + 1/60,
+        neLon: swLon + 1/60,
+        cLat: swLat + 0.5/60,
+        cLon: swLon + 0.5/60,
+        rect: [[swLat, swLon], [swLat + 1/60, swLon], [swLat + 1/60, swLon + 1/60], [swLat, swLon + 1/60]]
       };
     }
 
-    // ============ DEFAULT BOX GRID CONFIG (DEMO GRID, USER-CALIBRATABLE) ============
-    const DEFAULT_CFG = {
-      eOrigin: 798000,   // West HK waters
-      nOrigin: 848000,   // North HK boundary
-      step: 2000,        // 2 km box
-      fmt: "rowcol",     // S10 etc.
-      customMap: {}      // optional imported {"B12": [lat, lon]}
-    };
-    const CFG_KEY = "hk_fb_box_cfg_v1";
-
-    function loadCfg() {
-      try {
-        const raw = localStorage.getItem(CFG_KEY);
-        if (raw) return { ...DEFAULT_CFG, ...JSON.parse(raw) };
-      } catch (e) {}
-      return { ...DEFAULT_CFG };
-    }
-    let gridCfg = loadCfg();
-
-    function rowToLetters(r) {
-      let s = "", n = r;
-      do {
-        s = String.fromCharCode(65 + (n % 26)) + s;
-        n = Math.floor(n / 26) - 1;
-      } while (n >= 0);
-      return s;
-    }
-
-    function lettersToRow(str) {
-      const u = str.toUpperCase();
-      let val = 0;
-      for (let i = 0; i < u.length; i++) {
-        val = val * 26 + (u.charCodeAt(i) - 64);
-      }
-      return val - 1;
-    }
-
-    function boxCodeFromRC(r, c) {
-      const pad = (x) => String(x + 1).padStart(2, "0");
-      if (gridCfg.fmt === "colrow") return `${rowToLetters(c)}${pad(r)}`;
-      if (gridCfg.fmt === "num") return `${pad(r)}${pad(c)}`;
-      return `${rowToLetters(r)}${pad(c)}`;
-    }
-
-    function rcFromBoxCode(codeRaw) {
-      const s = codeRaw.trim().toUpperCase().replace(/[\s\-_]+/g, "");
-      if (gridCfg.fmt === "num") {
-        const m = s.match(/^(\d{2})(\d{2})$/);
-        if (!m) return null;
-        return { r: parseInt(m[1], 10) - 1, c: parseInt(m[2], 10) - 1 };
-      }
-      const m = s.match(/^([A-Z]{1,2})(\d{1,2})$/);
+    function parseMpocCode(raw) {
+      let s = raw.trim().toUpperCase().replace(/^MPOC\s*(BOX)?\s*/i, "").replace(/[\s\-_]+/g, "");
+      let isWest = false;
+      if (s.startsWith("W")) { isWest = true; s = s.slice(1); }
+      const m = s.match(/^(\d{2})(\d{2})$/);
       if (!m) return null;
-      if (gridCfg.fmt === "colrow") return { r: parseInt(m[2], 10) - 1, c: lettersToRow(m[1]) };
-      return { r: lettersToRow(m[1]), c: parseInt(m[2], 10) - 1 };
-    }
-
-    function boxBoundsHK(r, c) {
-      const eMin = gridCfg.eOrigin + c * gridCfg.step;
-      const eMax = eMin + gridCfg.step;
-      const nMax = gridCfg.nOrigin - r * gridCfg.step;
-      const nMin = nMax - gridCfg.step;
-      return { eMin, eMax, nMin, nMax, eMid: (eMin + eMax) / 2, nMid: (nMin + nMax) / 2 };
-    }
-
-    function hkToBox(E, N) {
-      const c = Math.floor((E - gridCfg.eOrigin) / gridCfg.step);
-      const r = Math.floor((gridCfg.nOrigin - N) / gridCfg.step);
-      if (r < 0 || c < 0 || r > 40 || c > 40) return null;
-      return { r, c, code: boxCodeFromRC(r, c) };
+      const latMin = parseInt(m[1], 10);
+      const lonMin = parseInt(m[2], 10);
+      if (latMin > 59 || lonMin > 59) return null;
+      // For HK waters: latDeg is 22; lonDeg is 113 if W prefix OR lonMin >= 42 (since HK east end ~114°30'E)
+      const lonDeg = (isWest || lonMin >= 42) ? 113 : 114;
+      const latDeg = 22;
+      const swLat = latDeg + latMin / 60;
+      const swLon = lonDeg + lonMin / 60;
+      return latLonToMpoc(swLat + 0.5/60, swLon + 0.5/60);
     }
 
     // ============ MATH HELPERS ============
-    function distM(lat1, lon1, lat2, lon2) {
-      const R = 6371000, rad = d => d * Math.PI / 180;
-      const dp = rad(lat2 - lat1), dl = rad(lon2 - lon1);
-      const a = Math.sin(dp / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dl / 2) ** 2;
+    function distM(a1, o1, a2, o2) {
+      const R = 6371000, r = d => d * Math.PI / 180;
+      const dp = r(a2 - a1), dl = r(o2 - o1);
+      const a = Math.sin(dp/2)**2 + Math.cos(r(a1))*Math.cos(r(a2))*Math.sin(dl/2)**2;
       return 2 * R * Math.asin(Math.sqrt(a));
     }
-    function bearingDeg(lat1, lon1, lat2, lon2) {
-      const rad = d => d * Math.PI / 180;
-      const y = Math.sin(rad(lon2 - lon1)) * Math.cos(rad(lat2));
-      const x = Math.cos(rad(lat1)) * Math.sin(rad(lat2)) - Math.sin(rad(lat1)) * Math.cos(rad(lat2)) * Math.cos(rad(lon2 - lon1));
+    function bearingDeg(a1, o1, a2, o2) {
+      const r = d => d * Math.PI / 180;
+      const y = Math.sin(r(o2 - o1)) * Math.cos(r(a2));
+      const x = Math.cos(r(a1))*Math.sin(r(a2)) - Math.sin(r(a1))*Math.cos(r(a2))*Math.cos(r(o2 - o1));
       return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
     }
     function deltaAngle(a, b) { return ((b - a + 540) % 360) - 180; }
@@ -728,100 +631,118 @@
       return ["北", "東北", "東", "東南", "南", "西南", "西", "西北"][Math.round(((deg % 360) + 360) % 360 / 45) % 8];
     }
     function fmtDDM(deg, pos, neg) {
-      const h = deg >= 0 ? pos : neg;
-      const ad = Math.abs(deg);
-      const d = Math.floor(ad);
-      const m = (ad - d) * 60;
-      return `${d}°${m.toFixed(3)}'${h}`;
+      const h = deg >= 0 ? pos : neg, ad = Math.abs(deg), d = Math.floor(ad);
+      return `${d}°${((ad - d) * 60).toFixed(3)}'${h}`;
     }
     function esc(s) {
       return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
-
     let toastT = null;
     function showToast(msg) {
       const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.style.display = "block";
+      el.textContent = msg; el.style.display = "block";
       if (toastT) clearTimeout(toastT);
       toastT = setTimeout(() => { el.style.display = "none"; }, 2600);
     }
 
-    // ============ APP STATE ============
-    let stations = [];
-    let activeCat = "all";
+    // ============ STATE ============
+    let stations = [], vessels = [], vesselUpdatedHkt = "";
     let map = null, seamarkLayer = null;
-    let stationLayer = null, boxGridLayer = null, hk80Layer = null, courseLayer = null, userLayer = null;
-    let showSeamark = true, showBoxGrid = true, showHk80Grid = true, nightChart = true;
-    let originPt = { name: "中區滅火輪消防局", lat: 22.288532, lon: 114.155642 };
+    let mpocLayer = null, hk80Layer = null, stationLayer = null, vesselLayer = null, courseLayer = null, userLayer = null;
+    let showVessels = true, showMpoc = true, showSeamark = true, showStations = true, showHk80 = false, nightChart = true;
+    let originPt = { name: "1號滅火輪「精英號」", lat: 22.288867, lon: 114.155667 };
     let targetPt = null; // { name, code, lat, lon, rect }
     let estKnots = 12;
 
-    // Live GPS + Compass + Heading-Up
     let watchId = null, gpsPos = null, userHeading = null, hasAbsCompass = false;
-    let followGps = false, headingUp = true, smoothHeading = 0, hasSmoothHeading = false;
-    let userConeEl = null;
+    let followGps = false, headingUp = true, smoothHeading = 0, hasSmoothHeading = false, userConeEl = null;
 
-    // ============ MAP ROTATION ============
+    // ============ ROTATION ENGINE ============
     function sizeMapToDiagonal() {
-      const vp = document.getElementById("mapViewport");
-      const el = document.getElementById("map");
+      const vp = document.getElementById("mapViewport"), el = document.getElementById("map");
       if (!vp || !el) return;
-      const diag = Math.ceil(Math.hypot(vp.clientWidth || 390, vp.clientHeight || 440)) + 52;
-      el.style.width = `${diag}px`;
-      el.style.height = `${diag}px`;
+      const diag = Math.ceil(Math.hypot(vp.clientWidth || 390, vp.clientHeight || 450)) + 52;
+      el.style.width = `${diag}px`; el.style.height = `${diag}px`;
       if (map) map.invalidateSize({ animate: false });
     }
-
     function applyMapRotation() {
       const vp = document.getElementById("mapViewport");
       const needle = document.getElementById("northNeedle");
-      const txt = document.getElementById("headingUpText");
-      const btn = document.getElementById("headingUpBtn");
       let rot = 0;
       if (headingUp && isFinite(userHeading)) {
         if (!hasSmoothHeading) { smoothHeading = userHeading; hasSmoothHeading = true; }
         else smoothHeading += deltaAngle(smoothHeading, userHeading);
         rot = -smoothHeading;
-      } else {
-        smoothHeading = 0; hasSmoothHeading = false; rot = 0;
-      }
+      } else { smoothHeading = 0; hasSmoothHeading = false; rot = 0; }
       vp.style.setProperty("--map-rot", `${rot.toFixed(1)}deg`);
       vp.style.setProperty("--map-counter-rot", `${(-rot).toFixed(1)}deg`);
       if (needle) needle.style.transform = `rotate(${rot.toFixed(1)}deg)`;
-      if (btn) btn.classList.toggle("active", headingUp);
-      if (txt) txt.textContent = headingUp ? "船頭向上" : "北面向上";
+      document.getElementById("headingUpBtn").classList.toggle("active", headingUp);
+      document.getElementById("headingUpText").textContent = headingUp ? "船頭向上" : "北面向上";
       if (userConeEl) {
-        if (isFinite(userHeading)) {
-          userConeEl.style.display = "block";
-          userConeEl.style.transform = `rotate(${userHeading}deg)`;
-        } else {
-          userConeEl.style.display = "none";
-        }
+        if (isFinite(userHeading)) { userConeEl.style.display = "block"; userConeEl.style.transform = `rotate(${userHeading}deg)`; }
+        else userConeEl.style.display = "none";
       }
-      updateHudArrow();
+      if (targetPt) {
+        const brg = bearingDeg(originPt.lat, originPt.lon, targetPt.lat, targetPt.lon);
+        const rel = (headingUp && isFinite(userHeading)) ? deltaAngle(userHeading, brg) : brg;
+        document.getElementById("hudArrowSvg").style.transform = `rotate(${rel.toFixed(1)}deg)`;
+      }
     }
 
-    function updateHudArrow() {
-      if (!targetPt) return;
-      const brg = bearingDeg(originPt.lat, originPt.lon, targetPt.lat, targetPt.lon);
-      const rel = (headingUp && isFinite(userHeading)) ? deltaAngle(userHeading, brg) : brg;
-      document.getElementById("hudArrowSvg").style.transform = `rotate(${rel.toFixed(1)}deg)`;
-    }
-
-    // ============ DRAW GRIDS ============
+    // ============ DRAW MPOC BOX & HK80 GRIDS ============
     function drawGrids() {
-      boxGridLayer.clearLayers();
+      mpocLayer.clearLayers();
       hk80Layer.clearLayers();
       const b = map.getBounds();
       const zoom = map.getZoom();
 
-      // Convert viewport corners to HK80
-      const cSW = wgs84ToHk80(b.getSouth(), b.getWest());
-      const cNE = wgs84ToHk80(b.getNorth(), b.getEast());
+      if (showMpoc) {
+        // 1-minute × 1-minute Lat/Lon grid (official MPOC BOX)
+        const minLat = Math.max(22.05, Math.floor(b.getSouth() * 60) / 60);
+        const maxLat = Math.min(22.62, Math.ceil(b.getNorth() * 60) / 60);
+        const minLon = Math.max(113.78, Math.floor(b.getWest() * 60) / 60);
+        const maxLon = Math.min(114.55, Math.ceil(b.getEast() * 60) / 60);
+        const nLat = Math.round((maxLat - minLat) * 60);
+        const nLon = Math.round((maxLon - minLon) * 60);
+        const total = Math.max(1, nLat * nLon);
+        const lineOpts = { color: "#fbbf24", weight: zoom >= 12 ? 1.15 : 0.9, opacity: 0.42, interactive: false };
 
-      // 1) Official HK1980 Grid (1km at zoom >= 13, 2km at 11..12, 5km otherwise)
-      if (showHk80Grid) {
+        for (let i = 0; i <= nLat; i++) {
+          const la = minLat + i / 60;
+          L.polyline([[la, minLon], [la, maxLon]], lineOpts).addTo(mpocLayer);
+        }
+        for (let j = 0; j <= nLon; j++) {
+          const lo = minLon + j / 60;
+          L.polyline([[minLat, lo], [maxLat, lo]], lineOpts).addTo(mpocLayer);
+        }
+
+        // Stride labels neatly so overview stays ultra-clean and zoomed-in shows every single MPOC Box!
+        const stride = total <= 130 ? 1 : total <= 480 ? 2 : total <= 1100 ? 3 : 5;
+        for (let i = 0; i < nLat; i++) {
+          const la = minLat + (i + 0.5) / 60;
+          const lMin = Math.floor((minLat + i / 60 - 22) * 60 + 0.01);
+          if (lMin % stride !== 0) continue;
+          for (let j = 0; j < nLon; j++) {
+            const lo = minLon + (j + 0.5) / 60;
+            const loMinAbs = Math.round(lo * 60);
+            if (loMinAbs % stride !== 0) continue;
+            const mp = latLonToMpoc(la, lo);
+            L.marker([la, lo], {
+              interactive: false,
+              icon: L.divIcon({
+                className: "",
+                html: `<div class="grid-box-label">${mp.code}</div>`,
+                iconSize: [0, 0]
+              })
+            }).addTo(mpocLayer);
+          }
+        }
+      }
+
+      if (showHk80) {
+        const cSW = wgs84ToHk80(b.getSouth(), b.getWest());
+        const cNE = wgs84ToHk80(b.getNorth(), b.getEast());
         const step = zoom >= 13 ? 1000 : zoom >= 11 ? 2000 : 5000;
         const eStart = Math.floor(Math.max(795000, cSW.E) / step) * step;
         const eEnd = Math.min(870000, Math.ceil(cNE.E / step) * step);
@@ -831,152 +752,163 @@
         for (let e = eStart; e <= eEnd; e += step) {
           const p1 = hk80ToWgs84(e, nStart), p2 = hk80ToWgs84(e, nEnd);
           L.polyline([[p1.lat, p1.lon], [p2.lat, p2.lon]], opts).addTo(hk80Layer);
-          if (zoom >= 11) {
-            const lp = hk80ToWgs84(e, Math.min(nEnd, cNE.N - step * 0.25));
-            L.marker([lp.lat, lp.lon], {
-              interactive: false,
-              icon: L.divIcon({ className: "", html: `<div class="grid-box-label hk80">E${Math.round(e / 1000)}</div>`, iconSize: [0, 0] })
-            }).addTo(hk80Layer);
-          }
         }
         for (let n = nStart; n <= nEnd; n += step) {
           const p1 = hk80ToWgs84(eStart, n), p2 = hk80ToWgs84(eEnd, n);
           L.polyline([[p1.lat, p1.lon], [p2.lat, p2.lon]], opts).addTo(hk80Layer);
-          if (zoom >= 11) {
-            const lp = hk80ToWgs84(Math.max(eStart, cSW.E + step * 0.3), n);
-            L.marker([lp.lat, lp.lon], {
-              interactive: false,
-              icon: L.divIcon({ className: "", html: `<div class="grid-box-label hk80">N${Math.round(n / 1000)}</div>`, iconSize: [0, 0] })
-            }).addTo(hk80Layer);
-          }
-        }
-      }
-
-      // 2) Operational Box Number Grid (customisable / importable)
-      if (showBoxGrid) {
-        const s = gridCfg.step;
-        const cMin = Math.max(0, Math.floor((cSW.E - gridCfg.eOrigin) / s));
-        const cMax = Math.min(40, Math.floor((cNE.E - gridCfg.eOrigin) / s));
-        const rMin = Math.max(0, Math.floor((gridCfg.nOrigin - cNE.N) / s));
-        const rMax = Math.min(40, Math.floor((gridCfg.nOrigin - cSW.N) / s));
-        const totalBoxes = (cMax - cMin + 1) * (rMax - rMin + 1);
-        const lineOpts = { color: "#fbbf24", weight: 1.15, opacity: 0.42, interactive: false };
-
-        for (let c = cMin; c <= cMax + 1; c++) {
-          const e = gridCfg.eOrigin + c * s;
-          const p1 = hk80ToWgs84(e, gridCfg.nOrigin - rMin * s);
-          const p2 = hk80ToWgs84(e, gridCfg.nOrigin - (rMax + 1) * s);
-          L.polyline([[p1.lat, p1.lon], [p2.lat, p2.lon]], lineOpts).addTo(boxGridLayer);
-        }
-        for (let r = rMin; r <= rMax + 1; r++) {
-          const n = gridCfg.nOrigin - r * s;
-          const p1 = hk80ToWgs84(gridCfg.eOrigin + cMin * s, n);
-          const p2 = hk80ToWgs84(gridCfg.eOrigin + (cMax + 1) * s, n);
-          L.polyline([[p1.lat, p1.lon], [p2.lat, p2.lon]], lineOpts).addTo(boxGridLayer);
-        }
-        const stride = totalBoxes <= 140 ? 1 : totalBoxes <= 520 ? 2 : 3;
-        if (totalBoxes <= 1400) {
-          for (let r = rMin; r <= rMax; r++) {
-            if (r % stride !== 0) continue;
-            for (let c = cMin; c <= cMax; c++) {
-              if (c % stride !== 0) continue;
-              const bx = boxBoundsHK(r, c);
-              const mid = hk80ToWgs84(bx.eMid, bx.nMid);
-              L.marker([mid.lat, mid.lon], {
-                interactive: false,
-                icon: L.divIcon({ className: "", html: `<div class="grid-box-label">${esc(boxCodeFromRC(r, c))}</div>`, iconSize: [0, 0] })
-              }).addTo(boxGridLayer);
-            }
-          }
         }
       }
     }
 
-    // ============ DRAW STATIONS ============
+    // ============ DRAW SHORE STATIONS & LIVE SEA VESSELS ============
     function drawStations() {
       stationLayer.clearLayers();
-      const filtered = stations.filter(s => activeCat === "all" || s.category === activeCat);
-      filtered.forEach(s => {
+      if (!showStations) return;
+      stations.forEach(s => {
         const cls = s.category === "rescue" ? "rescue" : (s.category === "support" ? "support" : "");
-        const shortName = s.name.replace(/滅火輪消防局|滅火輪基地|消防局（.*）|消防局/, "");
+        const mp = latLonToMpoc(s.lat, s.lon);
         const ic = L.divIcon({
           className: "",
-          html: `<div class="fb-marker ${cls}">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20c2 1 4 1 6 0s4-1 6 0 4 1 6 0"/><path d="M4 17l2-6h12l2 6"/><path d="M9 11V6h6v5"/></svg>
-            <span class="fb-label">${esc(shortName)}</span>
+          html: `<div class="st-pin ${cls}" title="${esc(s.name)}">局</div>`,
+          iconSize: [0, 0], iconAnchor: [0, 0]
+        });
+        L.marker([s.lat, s.lon], { icon: ic, zIndexOffset: 420 })
+          .bindPopup(`
+            <div style="min-width:205px;line-height:1.45;font-size:12.5px;color:#0f172a;">
+              <strong>${esc(s.name)}</strong><br/>
+              <span style="color:#475569;font-size:11.5px;">${esc(s.vessels)}</span><br/>
+              <span style="color:#64748b;font-size:11px;">MPOC BOX：<strong>${mp.code}</strong> · ${esc(s.address)}</span>
+              <div style="display:flex;gap:6px;margin-top:7px;flex-wrap:wrap;">
+                <button type="button" onclick="window.__navToLatLon(${s.lat},${s.lon},'${esc(s.name)}','${mp.code}')" style="padding:5px 9px;background:#f59e0b;color:#0f172a;border:0;border-radius:7px;font-weight:800;font-size:11.5px;cursor:pointer;">航行去</button>
+                <a href="tel:${s.tel.replace(/\s+/g,'')}" style="padding:5px 9px;background:#e2e8f0;color:#0f172a;border-radius:7px;font-weight:700;font-size:11.5px;">致電 ${esc(s.tel)}</a>
+              </div>
+            </div>
+          `).addTo(stationLayer);
+      });
+    }
+
+    function drawVessels() {
+      vesselLayer.clearLayers();
+      const located = vessels.filter(v => isFinite(v.lat) && isFinite(v.lon));
+      document.getElementById("liveVesselCount").textContent = String(located.length);
+      renderVesselList();
+      if (!showVessels) return;
+
+      located.forEach(v => {
+        const isMoving = isFinite(v.speedKn) && v.speedKn >= 0.8;
+        const rot = isFinite(v.course) ? Math.round(v.course) : (isFinite(v.heading) ? Math.round(v.heading) : 0);
+        const mp = latLonToMpoc(v.lat, v.lon);
+        const color = isMoving ? "#22c55e" : "#ef4444";
+        const tagTxt = isMoving ? `${v.id} ${v.speedKn.toFixed(1)}kn` : v.id;
+
+        const boatSvg = isMoving
+          ? `<svg width="28" height="28" viewBox="0 0 24 24" style="transform:rotate(${rot}deg);">
+               <path d="M12 1.5L19 19L12 15.5L5 19L12 1.5Z" fill="${color}" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+             </svg>`
+          : `<svg width="24" height="24" viewBox="0 0 24 24">
+               <circle cx="12" cy="12" r="9.5" fill="${color}" stroke="#ffffff" stroke-width="2.2"/>
+               <path d="M7 14l1.5-4.5h7L17 14z" fill="#ffffff"/>
+               <rect x="10" y="7" width="4" height="3" rx="0.5" fill="#ffffff"/>
+             </svg>`;
+
+        const ic = L.divIcon({
+          className: "",
+          html: `<div class="vessel-wrap">
+            ${isMoving ? `<div class="vessel-pulse"></div>` : ""}
+            <div class="vessel-hull">${boatSvg}</div>
+            <div class="vessel-tag ${isMoving ? "moving" : ""}">${esc(tagTxt)}</div>
           </div>`,
           iconSize: [0, 0], iconAnchor: [0, 0]
         });
-        const hk = wgs84ToHk80(s.lat, s.lon);
-        const bx = hkToBox(hk.E, hk.N);
-        L.marker([s.lat, s.lon], { icon: ic, zIndexOffset: 600 })
+
+        L.marker([v.lat, v.lon], { icon: ic, zIndexOffset: isMoving ? 780 : 720 })
           .bindPopup(`
-            <div style="min-width:210px;line-height:1.45;font-size:12.5px;color:#0f172a;">
-              <div style="font-weight:900;font-size:14px;">${esc(s.name)}</div>
-              <div style="color:#475569;font-size:11.5px;">${esc(s.vessels)}</div>
-              <div style="color:#64748b;font-size:11px;margin-top:3px;">Box：<strong>${bx ? bx.code : "—"}</strong> · HK80 ${Math.round(hk.E)}, ${Math.round(hk.N)}</div>
-              <div style="color:#64748b;font-size:11px;">地址：${esc(s.address)}</div>
-              <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
-                <button type="button" onclick="window.__navToStation('${s.id}')" style="padding:5px 9px;background:#f59e0b;color:#0f172a;border:0;border-radius:7px;font-weight:800;font-size:11.5px;cursor:pointer;">導航去呢個局</button>
-                <button type="button" onclick="window.__setOriginStation('${s.id}')" style="padding:5px 9px;background:#0284c7;color:#fff;border:0;border-radius:7px;font-weight:800;font-size:11.5px;cursor:pointer;">設為出發局</button>
-                <a href="tel:${s.tel.replace(/\s+/g, '')}" style="padding:5px 9px;background:#e2e8f0;color:#0f172a;border-radius:7px;font-weight:700;font-size:11.5px;">致電 ${esc(s.tel)}</a>
+            <div style="min-width:225px;line-height:1.45;font-size:12.5px;color:#0f172a;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <strong style="font-size:14px;">${esc(v.name)}</strong>
+                <span style="padding:1px 6px;border-radius:999px;font-size:10.5px;font-weight:800;background:${isMoving ? '#dcfce7' : '#fee2e2'};color:${isMoving ? '#15803d' : '#b91c1c'};">${isMoving ? "航行中" : "停泊中"}</span>
+              </div>
+              <div style="color:#475569;font-size:11.5px;margin-top:2px;">${esc(v.role)} · MMSI ${esc(v.mmsi)}</div>
+              <div style="color:#0f172a;font-size:11.5px;margin-top:4px;">
+                目前位置：<strong>MPOC ${mp.code}</strong><br/>
+                航速 / 航向：<strong>${isFinite(v.speedKn) ? v.speedKn.toFixed(1) + " kn" : "—"}</strong> / ${isFinite(v.course) ? Math.round(v.course) + "°" : "—"}<br/>
+                AIS 時間：${esc(v.lastUpdate || "—")}
+              </div>
+              <div style="display:flex;gap:5px;margin-top:8px;flex-wrap:wrap;">
+                <button type="button" onclick="window.__navToLatLon(${v.lat},${v.lon},'${esc(v.name)}','${mp.code}')" style="padding:5px 9px;background:#f59e0b;color:#0f172a;border:0;border-radius:7px;font-weight:800;font-size:11.5px;cursor:pointer;">開航去搵佢</button>
+                <button type="button" onclick="window.__setOriginLatLon(${v.lat},${v.lon},'${esc(v.name)}')" style="padding:5px 9px;background:#0284c7;color:#fff;border:0;border-radius:7px;font-weight:800;font-size:11.5px;cursor:pointer;">由此船出發</button>
+                <a href="${esc(v.marineTrafficUrl)}" target="_blank" rel="noopener" style="padding:5px 9px;background:#dcfce7;color:#15803d;border-radius:7px;font-weight:800;font-size:11.5px;">即時 AIS</a>
               </div>
             </div>
-          `)
-          .addTo(stationLayer);
+          `).addTo(vesselLayer);
       });
-      renderStationList();
     }
 
-    function renderStationList() {
-      const filtered = stations.filter(s => activeCat === "all" || s.category === activeCat);
-      document.getElementById("stCount").textContent = String(filtered.length);
-      document.getElementById("stationList").innerHTML = filtered.map(s => {
-        const hk = wgs84ToHk80(s.lat, s.lon);
-        const bx = hkToBox(hk.E, hk.N);
-        const bCls = s.category === "rescue" ? "rescue" : (s.category === "support" ? "support" : "");
+    function renderVesselList() {
+      const box = document.getElementById("vesselList");
+      if (!vessels.length) { box.innerHTML = `<div class="st-sub">暫無船位資料</div>`; return; }
+      box.innerHTML = vessels.map(v => {
+        const ok = isFinite(v.lat) && isFinite(v.lon);
+        const isMoving = ok && isFinite(v.speedKn) && v.speedKn >= 0.8;
+        const mp = ok ? latLonToMpoc(v.lat, v.lon) : null;
         return `
-          <div class="st-item">
+          <div class="st-item ${isMoving ? "moving" : ""}">
             <div class="st-top">
-              <span class="st-name">${esc(s.name)}</span>
-              <span class="st-badge ${bCls}">${esc(bx ? bx.code : s.id)}</span>
+              <span class="st-name">${esc(v.name)}</span>
+              <span class="st-badge ${isMoving ? "live" : (ok ? "amber" : "")}">${ok ? (isMoving ? `${v.speedKn.toFixed(1)} kn · MPOC ${mp.code}` : `MPOC ${mp.code}`) : "暫無最新訊號"}</span>
             </div>
-            <div class="st-sub">${esc(s.vessels)}</div>
-            <div class="st-sub">覆蓋：${esc(s.area)} · HK80 ${Math.round(hk.E)}, ${Math.round(hk.N)}</div>
+            <div class="st-sub">MMSI ${esc(v.mmsi)} · ${esc(v.role)}</div>
+            <div class="st-sub">${ok ? `AIS 更新：${esc(v.lastUpdate || "—")}${isFinite(v.course) ? ` · 航向 ${Math.round(v.course)}°` : ""}` : `常駐：${esc(v.base)}（點擊下方即時 AIS 追蹤）`}</div>
             <div class="st-actions">
-              <button type="button" class="mini-btn go" onclick="window.__navToStation('${s.id}')">航行去</button>
-              <button type="button" class="mini-btn" onclick="window.__setOriginStation('${s.id}')">由此出發</button>
-              <a class="mini-btn" href="tel:${s.tel.replace(/\s+/g, '')}">☎ ${esc(s.tel)}</a>
+              ${ok ? `<button type="button" class="mini-btn go" onclick="window.__focusVessel('${v.id}')">地圖睇位置</button>` : ""}
+              ${ok ? `<button type="button" class="mini-btn" onclick="window.__setOriginLatLon(${v.lat},${v.lon},'${esc(v.name)}')">由此船出發</button>` : ""}
+              <a class="mini-btn ais" href="${esc(v.marineTrafficUrl || `https://www.marinetraffic.com/en/ais/home/mmsi:${v.mmsi}/zoom:13`)}" target="_blank" rel="noopener">MarineTraffic 即時</a>
             </div>
           </div>
         `;
       }).join("");
     }
 
-    // ============ DRAW COURSE & DASHBOARD ============
+    window.__focusVessel = function (id) {
+      const v = vessels.find(x => x.id === id);
+      if (!v || !isFinite(v.lat)) return;
+      followGps = false; syncGpsUI();
+      map.setView([v.lat, v.lon], Math.max(map.getZoom(), 14), { animate: true });
+      const mp = latLonToMpoc(v.lat, v.lon);
+      showToast(`${v.name} 位於 MPOC ${mp.code}`);
+    };
+
+    window.__navToLatLon = function (lat, lon, name, code) {
+      map.closePopup();
+      const mp = latLonToMpoc(lat, lon);
+      targetPt = { name, code: code || mp.code, lat, lon, rect: mp.rect };
+      document.getElementById("boxInput").value = code || mp.code;
+      updateCourse(true);
+      showToast(`已規劃航向往「${name}」`);
+    };
+
+    window.__setOriginLatLon = function (lat, lon, name) {
+      map.closePopup();
+      followGps = false;
+      originPt = { name, lat, lon };
+      syncGpsUI();
+      updateCourse(true);
+      showToast(`已改由「${name}」出發`);
+    };
+
+    // ============ COURSE & DASHBOARD ============
     function updateCourse(fitView) {
       courseLayer.clearLayers();
       if (!targetPt) return;
 
-      // Highlight target grid box rectangle
       if (targetPt.rect) {
-        L.polygon(targetPt.rect, {
-          color: "#fbbf24", weight: 3, fillColor: "#fbbf24", fillOpacity: 0.22
-        }).addTo(courseLayer);
+        L.polygon(targetPt.rect, { color: "#fbbf24", weight: 3, fillColor: "#fbbf24", fillOpacity: 0.22 }).addTo(courseLayer);
       }
-
-      // Draw rhumb-line marine course
       const line = [[originPt.lat, originPt.lon], [targetPt.lat, targetPt.lon]];
-      L.polyline(line, { color: "#0f172a", weight: 7, opacity: 0.75 }).addTo(courseLayer);
+      L.polyline(line, { color: "#0f172a", weight: 7, opacity: 0.78 }).addTo(courseLayer);
       L.polyline(line, { color: "#fbbf24", weight: 3.5, dashArray: "10,7", opacity: 0.98 }).addTo(courseLayer);
-
-      // Target pin
       L.marker([targetPt.lat, targetPt.lon], {
-        icon: L.divIcon({
-          className: "",
-          html: `<div class="target-pin">${esc(targetPt.code || targetPt.name)}</div>`,
-          iconSize: [0, 0], iconAnchor: [0, 0]
-        }),
+        icon: L.divIcon({ className: "", html: `<div class="target-pin">MPOC ${esc(targetPt.code)}</div>`, iconSize: [0, 0], iconAnchor: [0, 0] }),
         zIndexOffset: 820
       }).addTo(courseLayer);
 
@@ -985,39 +917,38 @@
       const brg = bearingDeg(originPt.lat, originPt.lon, targetPt.lat, targetPt.lon);
       const spd = (gpsPos && gpsPos.speedKn && gpsPos.speedKn > 1.2) ? gpsPos.speedKn : estKnots;
       const etaMins = spd > 0 ? Math.round((dNm / spd) * 60) : 0;
-      const etaTxt = etaMins < 60 ? `${Math.max(1, etaMins)} 分鐘` : `${Math.floor(etaMins / 60)}h ${etaMins % 60}m`;
+      const etaTxt = etaMins < 60 ? `${Math.max(1, etaMins)} 分鐘` : `${Math.floor(etaMins/60)}h ${etaMins%60}m`;
       const brgStr = `${String(Math.round(brg) % 360).padStart(3, "0")}°T`;
       const hk = wgs84ToHk80(targetPt.lat, targetPt.lon);
+      const mp = latLonToMpoc(targetPt.lat, targetPt.lon);
 
       document.getElementById("courseHud").classList.add("show");
-      document.getElementById("hudTargetBadge").textContent = targetPt.code ? `BOX ${targetPt.code}` : "目標";
+      document.getElementById("hudTargetBadge").textContent = `MPOC ${targetPt.code}`;
       document.getElementById("hudTargetName").textContent = targetPt.name;
       document.getElementById("hudBearing").textContent = `${brgStr} (${cardinalZH(brg)})`;
       document.getElementById("hudDistNm").textContent = `${dNm.toFixed(2)} nm`;
       document.getElementById("hudEta").textContent = `ETA ${etaTxt} @${spd.toFixed(0)}kn`;
 
       document.getElementById("originBadge").textContent = `起點：${originPt.name}`;
-      document.getElementById("destTitle").textContent = targetPt.code ? `BOX ${targetPt.code} — ${targetPt.name}` : targetPt.name;
+      document.getElementById("destTitle").textContent = `MPOC BOX ${targetPt.code} — ${targetPt.name}`;
       document.getElementById("kpiBearing").textContent = brgStr;
       document.getElementById("kpiDistNm").textContent = `${dNm.toFixed(2)} nm`;
       document.getElementById("kpiEta").textContent = etaTxt;
       document.getElementById("coordDetail").innerHTML =
-        `距離 ${(dMeters / 1000).toFixed(2)} 公里（方位 ${cardinalZH(brg)}）<br/>` +
-        `WGS84：${targetPt.lat.toFixed(5)}, ${targetPt.lon.toFixed(5)}<br/>` +
-        `DDM：${fmtDDM(targetPt.lat, "N", "S")} · ${fmtDDM(targetPt.lon, "E", "W")}<br/>` +
+        `範圍：${mp.latDeg}°${String(mp.latMin).padStart(2,"0")}′–${String(mp.latMin+1).padStart(2,"0")}′N, ${mp.lonDeg}°${String(mp.lonMin).padStart(2,"0")}′–${String(mp.lonMin+1).padStart(2,"0")}′E<br/>` +
+        `中心 WGS84：${targetPt.lat.toFixed(5)}, ${targetPt.lon.toFixed(5)} · 距離 ${(dMeters/1000).toFixed(2)} km<br/>` +
+        `DDM：${fmtDDM(targetPt.lat,"N","S")} · ${fmtDDM(targetPt.lon,"E","W")}<br/>` +
         `HK1980：E ${Math.round(hk.E)} · N ${Math.round(hk.N)}`;
       document.getElementById("gmapsLink").href = `https://www.google.com/maps/search/?api=1&query=${targetPt.lat},${targetPt.lon}`;
 
-      updateHudArrow();
+      applyMapRotation();
       renderNearestStations();
 
       if (fitView) {
-        const bounds = L.latLngBounds(line);
-        const vp = document.getElementById("mapViewport");
-        const mp = document.getElementById("map");
-        const px = Math.max(48, Math.round((mp.clientWidth - vp.clientWidth) / 2 + 44));
-        const py = Math.max(48, Math.round((mp.clientHeight - vp.clientHeight) / 2 + 44));
-        map.fitBounds(bounds, { padding: [px, py], maxZoom: 15 });
+        const vp = document.getElementById("mapViewport"), mpEl = document.getElementById("map");
+        const px = Math.max(48, Math.round((mpEl.clientWidth - vp.clientWidth) / 2 + 44));
+        const py = Math.max(48, Math.round((mpEl.clientHeight - vp.clientHeight) / 2 + 44));
+        map.fitBounds(L.latLngBounds(line), { padding: [px, py], maxZoom: 14 });
       }
     }
 
@@ -1028,191 +959,129 @@
         nm: distM(ref.lat, ref.lon, s.lat, s.lon) / 1852,
         brg: bearingDeg(s.lat, s.lon, ref.lat, ref.lon)
       })).sort((a, b) => a.nm - b.nm).slice(0, 3);
-
       document.getElementById("nearestList").innerHTML = sorted.map((it, idx) => `
         <div class="st-item">
           <div class="st-top">
             <span class="st-name">#${idx + 1} ${esc(it.s.name)}</span>
-            <span class="st-badge ${it.s.category === "rescue" ? "rescue" : (it.s.category === "support" ? "support" : "")}">${it.nm.toFixed(2)} nm</span>
+            <span class="st-badge support">${it.nm.toFixed(2)} nm</span>
           </div>
-          <div class="st-sub">由局開往目標航向 ${String(Math.round(it.brg) % 360).padStart(3, "0")}°T · ${esc(it.s.vessels)}</div>
+          <div class="st-sub">由局開往航向 ${String(Math.round(it.brg) % 360).padStart(3, "0")}°T · ${esc(it.s.vessels)}</div>
           <div class="st-actions">
-            <button type="button" class="mini-btn go" onclick="window.__setOriginStation('${it.s.id}')">用此局起點</button>
-            <a class="mini-btn" href="tel:${it.s.tel.replace(/\s+/g, '')}">☎ ${esc(it.s.tel)}</a>
+            <button type="button" class="mini-btn go" onclick="window.__setOriginLatLon(${it.s.lat},${it.s.lon},'${esc(it.s.name)}')">用此局起點</button>
+            <a class="mini-btn" href="tel:${it.s.tel.replace(/\s+/g,'')}">☎ ${esc(it.s.tel)}</a>
           </div>
         </div>
       `).join("");
     }
 
-    window.__navToStation = function (id) {
-      const s = stations.find(x => x.id === id);
-      if (!s) return;
-      map.closePopup();
-      const hk = wgs84ToHk80(s.lat, s.lon);
-      const bx = hkToBox(hk.E, hk.N);
-      targetPt = { name: s.name, code: bx ? bx.code : s.id, lat: s.lat, lon: s.lon, rect: null };
-      document.getElementById("boxInput").value = bx ? bx.code : s.name;
-      updateCourse(true);
-      showToast(`已規劃航向往「${s.name}」`);
-    };
-
-    window.__setOriginStation = function (id) {
-      const s = stations.find(x => x.id === id);
-      if (!s) return;
-      map.closePopup();
-      followGps = false;
-      originPt = { name: s.name, lat: s.lat, lon: s.lon };
-      syncGpsUI();
-      updateCourse(true);
-      showToast(`已改由「${s.name}」出發`);
-    };
-
-    function selectBoxRC(r, c, fitView) {
-      const bx = boxBoundsHK(r, c);
-      const mid = hk80ToWgs84(bx.eMid, bx.nMid);
-      const nw = hk80ToWgs84(bx.eMin, bx.nMax);
-      const ne = hk80ToWgs84(bx.eMax, bx.nMax);
-      const se = hk80ToWgs84(bx.eMax, bx.nMin);
-      const sw = hk80ToWgs84(bx.eMin, bx.nMin);
-      const code = boxCodeFromRC(r, c);
-      targetPt = {
-        name: `格網中心（${gridCfg.step}m 方格）`,
-        code,
-        lat: mid.lat,
-        lon: mid.lon,
-        rect: [[nw.lat, nw.lon], [ne.lat, ne.lon], [se.lat, se.lon], [sw.lat, sw.lon]]
-      };
-      document.getElementById("boxInput").value = code;
-      document.getElementById("clearBtn").style.display = "flex";
-      updateCourse(fitView);
-      showToast(`已鎖定 BOX ${code}`);
-    }
-
-    // ============ PARSE USER INPUT (BOX / CUSTOM JSON / HK80 / WGS84 / STATION) ============
-    function submitBoxSearch() {
+    // ============ SEARCH (MPOC BOX / HK80 / WGS84 / VESSEL / STATION) ============
+    function submitSearch() {
       const raw = document.getElementById("boxInput").value.trim();
-      if (!raw) { showToast("請輸入 Box Number（例：S10）或座標"); return; }
-      const upper = raw.toUpperCase();
+      if (!raw) { showToast("請輸入 MPOC Box（例：1008、1709）或船名"); return; }
 
-      // 1) Custom imported JSON Box map
-      if (gridCfg.customMap && Object.prototype.hasOwnProperty.call(gridCfg.customMap, upper)) {
-        const val = gridCfg.customMap[upper];
-        const lat = Array.isArray(val) ? Number(val[0]) : Number(val.lat);
-        const lon = Array.isArray(val) ? Number(val[1]) : Number(val.lon);
-        if (isFinite(lat) && isFinite(lon)) {
-          targetPt = { name: "自訂匯入 Box 座標", code: upper, lat, lon, rect: null };
-          updateCourse(true);
-          showToast(`已鎖定自訂 BOX ${upper}`);
-          return;
-        }
-      }
-
-      // 2) Grid Box Number (e.g. S10, R08, B12)
-      const rc = rcFromBoxCode(raw);
-      if (rc && rc.r >= 0 && rc.c >= 0 && rc.r <= 40 && rc.c <= 40) {
-        selectBoxRC(rc.r, rc.c, true);
+      // 1) MPOC Box (e.g. 1008, 1108, 1709, MPOC 1008, W1954)
+      const mp = parseMpocCode(raw);
+      if (mp) {
+        targetPt = { name: `MPOC 方格中心（1′×1′）`, code: mp.code, lat: mp.cLat, lon: mp.cLon, rect: mp.rect };
+        updateCourse(true);
+        showToast(`已鎖定 MPOC BOX ${mp.code}`);
         return;
       }
 
-      // 3) WGS84 lat, lon (e.g. 22.2885, 114.1556)
+      // 2) WGS84 lat, lon
       const ll = raw.match(/^\s*(2[123]\.\d+)[,\s]+(11[345]\.\d+)\s*$/);
       if (ll) {
         const lat = parseFloat(ll[1]), lon = parseFloat(ll[2]);
-        const hk = wgs84ToHk80(lat, lon);
-        const bx = hkToBox(hk.E, hk.N);
-        targetPt = { name: "自訂經緯度座標", code: bx ? bx.code : "", lat, lon, rect: null };
+        const b = latLonToMpoc(lat, lon);
+        targetPt = { name: "指定經緯度座標", code: b.code, lat, lon, rect: b.rect };
         updateCourse(true);
-        showToast("已鎖定指定經緯度");
+        showToast(`已鎖定 MPOC ${b.code}`);
         return;
       }
 
-      // 4) HK1980 Easting Northing (e.g. 834080 816626 or 8340 8166)
+      // 3) HK1980 Easting Northing
       const hkm = raw.match(/^\s*(\d{4,6})[,\s]+(\d{4,6})\s*$/);
       if (hkm) {
         let e = parseFloat(hkm[1]), n = parseFloat(hkm[2]);
-        if (hkm[1].length === 4) e *= 100;
-        if (hkm[2].length === 4) n *= 100;
-        if (hkm[1].length === 5) e *= 10;
-        if (hkm[2].length === 5) n *= 10;
+        if (hkm[1].length === 4) e *= 100; if (hkm[2].length === 4) n *= 100;
+        if (hkm[1].length === 5) e *= 10; if (hkm[2].length === 5) n *= 10;
         const w = hk80ToWgs84(e, n);
-        const bx = hkToBox(e, n);
-        targetPt = { name: `HK80 ${Math.round(e)}, ${Math.round(n)}`, code: bx ? bx.code : "", lat: w.lat, lon: w.lon, rect: null };
+        const b = latLonToMpoc(w.lat, w.lon);
+        targetPt = { name: `HK80 ${Math.round(e)}, ${Math.round(n)}`, code: b.code, lat: w.lat, lon: w.lon, rect: b.rect };
         updateCourse(true);
-        showToast("已由 HK1980 座標定位");
+        showToast(`HK80 已換算至 MPOC ${b.code}`);
         return;
       }
 
-      // 5) Fireboat / Station name search
+      // 4) Live Fireboat vessel search (name / ID / MMSI)
       const q = raw.toLowerCase();
-      const hit = stations.find(s =>
-        s.name.toLowerCase().includes(q) ||
-        s.nameEn.toLowerCase().includes(q) ||
-        s.vessels.toLowerCase().includes(q) ||
-        s.id.toLowerCase() === q
+      const vHit = vessels.find(v =>
+        isFinite(v.lat) && (
+          v.id.toLowerCase() === q ||
+          v.mmsi === raw ||
+          v.name.toLowerCase().includes(q) ||
+          v.nameEn.toLowerCase().includes(q)
+        )
       );
-      if (hit) {
-        window.__navToStation(hit.id);
+      if (vHit) {
+        const b = latLonToMpoc(vHit.lat, vHit.lon);
+        targetPt = { name: vHit.name, code: b.code, lat: vHit.lat, lon: vHit.lon, rect: b.rect };
+        updateCourse(true);
+        showToast(`已鎖定 ${vHit.name}（MPOC ${b.code}）`);
         return;
       }
 
-      showToast("搵唔到呢個 Box Number，試下例：S10、8340 8166 或 精英號");
+      // 5) Station search
+      const sHit = stations.find(s =>
+        s.name.toLowerCase().includes(q) || s.nameEn.toLowerCase().includes(q) || s.vessels.toLowerCase().includes(q)
+      );
+      if (sHit) {
+        const b = latLonToMpoc(sHit.lat, sHit.lon);
+        targetPt = { name: sHit.name, code: b.code, lat: sHit.lat, lon: sHit.lon, rect: b.rect };
+        updateCourse(true);
+        showToast(`已鎖定 ${sHit.name}（MPOC ${b.code}）`);
+        return;
+      }
+
+      showToast("搵唔到，試下例：1008、1709、精英號 或 FB8");
     }
 
     // ============ LIVE GPS + COMPASS ============
     function updateUserMarker() {
-      userLayer.clearLayers();
-      userConeEl = null;
+      userLayer.clearLayers(); userConeEl = null;
       if (!gpsPos) return;
-      L.circle([gpsPos.lat, gpsPos.lon], {
-        radius: Math.min(gpsPos.acc || 25, 120),
-        color: "#38bdf8", weight: 1, fillColor: "#38bdf8", fillOpacity: 0.14
-      }).addTo(userLayer);
+      L.circle([gpsPos.lat, gpsPos.lon], { radius: Math.min(gpsPos.acc || 25, 120), color: "#38bdf8", weight: 1, fillColor: "#38bdf8", fillOpacity: 0.14 }).addTo(userLayer);
       const coneSvg = `<svg viewBox="0 0 80 80" width="84" height="84"><defs><radialGradient id="bCone" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#38bdf8" stop-opacity="0.65"/><stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/></radialGradient></defs><path d="M40 40 L18 4 A42 42 0 0 1 62 4 Z" fill="url(#bCone)"/></svg>`;
       L.marker([gpsPos.lat, gpsPos.lon], {
-        icon: L.divIcon({
-          className: "",
-          html: `<div class="user-dot-wrap"><div class="user-cone" id="userCone" style="display:none;">${coneSvg}</div><div class="user-pulse"></div><div class="user-dot"></div></div>`,
-          iconSize: [22, 22], iconAnchor: [11, 11]
-        }),
+        icon: L.divIcon({ className: "", html: `<div class="user-dot-wrap"><div class="user-cone" id="userCone" style="display:none;">${coneSvg}</div><div class="user-pulse"></div><div class="user-dot"></div></div>`, iconSize: [22, 22], iconAnchor: [11, 11] }),
         zIndexOffset: 900
       }).addTo(userLayer);
       userConeEl = document.getElementById("userCone");
       applyMapRotation();
     }
-
     function handleOrientation(e) {
       let h = null;
       if (typeof e.webkitCompassHeading === "number" && isFinite(e.webkitCompassHeading)) { hasAbsCompass = true; h = e.webkitCompassHeading; }
       else if (e.type === "deviceorientationabsolute" || e.absolute === true) { if (typeof e.alpha === "number") { hasAbsCompass = true; h = (360 - e.alpha) % 360; } }
       else if (!hasAbsCompass && typeof e.alpha === "number") h = (360 - e.alpha) % 360;
-      if (h !== null && isFinite(h)) {
-        userHeading = ((h % 360) + 360) % 360;
-        applyMapRotation();
-      }
+      if (h !== null && isFinite(h)) { userHeading = ((h % 360) + 360) % 360; applyMapRotation(); }
     }
-
     async function enableCompass() {
       if (!("DeviceOrientationEvent" in window)) return;
-      if (typeof DeviceOrientationEvent.requestPermission === "function") {
-        try { await DeviceOrientationEvent.requestPermission(); } catch (e) {}
-      }
+      if (typeof DeviceOrientationEvent.requestPermission === "function") { try { await DeviceOrientationEvent.requestPermission(); } catch (e) {} }
       window.addEventListener("deviceorientationabsolute", handleOrientation, true);
       window.addEventListener("deviceorientation", handleOrientation, true);
     }
-
     function syncGpsUI() {
-      const btn = document.getElementById("gpsBtn");
-      const txt = document.getElementById("gpsBtnText");
-      const fab = document.getElementById("fabLocateBtn");
+      const btn = document.getElementById("gpsBtn"), txt = document.getElementById("gpsBtnText"), fab = document.getElementById("fabLocateBtn");
       const on = watchId !== null;
       btn.classList.toggle("active", on && followGps);
       btn.classList.toggle("off-follow", on && !followGps);
       fab.classList.toggle("active", on && followGps);
       txt.textContent = !on ? "我位置" : (followGps ? "定位中" : "回船位");
     }
-
     function startGps(center) {
-      if (!navigator.geolocation) { showToast("裝置唔支援 GPS 定位"); return; }
+      if (!navigator.geolocation) { showToast("裝置唔支援 GPS"); return; }
       followGps = !!center;
       if (watchId !== null) {
         if (gpsPos && center) {
@@ -1220,159 +1089,128 @@
           map.setView([gpsPos.lat, gpsPos.lon], Math.max(map.getZoom(), 14), { animate: true });
           updateCourse(false);
         }
-        syncGpsUI();
-        return;
+        syncGpsUI(); return;
       }
       watchId = navigator.geolocation.watchPosition(
         (pos) => {
           const lat = pos.coords.latitude, lon = pos.coords.longitude;
           const speedKn = (typeof pos.coords.speed === "number" && isFinite(pos.coords.speed)) ? pos.coords.speed * 1.94384 : null;
-          if (typeof pos.coords.heading === "number" && isFinite(pos.coords.heading) && speedKn && speedKn > 1.2) {
-            userHeading = pos.coords.heading;
-          }
+          if (typeof pos.coords.heading === "number" && isFinite(pos.coords.heading) && speedKn && speedKn > 1.2) userHeading = pos.coords.heading;
           gpsPos = { lat, lon, acc: pos.coords.accuracy, speedKn };
           document.getElementById("liveSpeedTxt").textContent = speedKn && speedKn > 0.5 ? `實時 ${speedKn.toFixed(1)} kn` : "";
           updateUserMarker();
-          // Use live GPS as origin if inside HK waters
-          if (lat >= 22.10 && lat <= 22.62 && lon >= 113.78 && lon <= 114.55) {
+          if (lat >= 22.05 && lat <= 22.62 && lon >= 113.78 && lon <= 114.55) {
             originPt = { name: "我目前船位", lat, lon };
             updateCourse(false);
             if (followGps) map.setView([lat, lon], Math.max(map.getZoom(), 13), { animate: true });
           }
           syncGpsUI();
         },
-        () => {
-          watchId = null; followGps = false; syncGpsUI();
-          showToast("暫未能取得 GPS 定位，請允許位置權限");
-        },
+        () => { watchId = null; followGps = false; syncGpsUI(); showToast("未能取得 GPS，請允許位置權限"); },
         { enableHighAccuracy: true, maximumAge: 2500, timeout: 12000 }
       );
       syncGpsUI();
     }
 
-    // ============ CALIBRATION MODAL ============
-    function openCalModal() {
-      document.getElementById("cfgE0").value = gridCfg.eOrigin;
-      document.getElementById("cfgN0").value = gridCfg.nOrigin;
-      document.getElementById("cfgStep").value = String(gridCfg.step);
-      document.getElementById("cfgFmt").value = gridCfg.fmt;
-      document.getElementById("cfgJson").value = Object.keys(gridCfg.customMap || {}).length ? JSON.stringify(gridCfg.customMap, null, 2) : "";
-      document.getElementById("calModal").classList.add("open");
-    }
-    document.getElementById("openCalBtn").addEventListener("click", openCalModal);
-    document.getElementById("closeCalBtn").addEventListener("click", () => document.getElementById("calModal").classList.remove("open"));
-    document.getElementById("resetCalBtn").addEventListener("click", () => {
-      gridCfg = { ...DEFAULT_CFG, customMap: {} };
-      localStorage.removeItem(CFG_KEY);
-      document.getElementById("calModal").classList.remove("open");
-      drawGrids(); drawStations();
-      showToast("已重設為預設 2km 示範網格");
-    });
-    document.getElementById("saveCalBtn").addEventListener("click", () => {
-      const e0 = parseFloat(document.getElementById("cfgE0").value);
-      const n0 = parseFloat(document.getElementById("cfgN0").value);
-      const st = parseInt(document.getElementById("cfgStep").value, 10);
-      const fmt = document.getElementById("cfgFmt").value;
-      let cmap = {};
-      const jTxt = document.getElementById("cfgJson").value.trim();
-      if (jTxt) {
-        try {
-          const parsed = JSON.parse(jTxt);
-          for (const [k, v] of Object.entries(parsed)) cmap[k.toUpperCase()] = v;
-        } catch (e) {
-          showToast("JSON 格式有誤，請檢查引號同括號");
-          return;
+    async function loadVessels(showNotice) {
+      try {
+        const resp = await fetch(`./vessels.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!resp.ok) throw new Error("fetch failed");
+        const data = await resp.json();
+        vessels = data.vessels || [];
+        vesselUpdatedHkt = data.updatedHkt || "";
+        document.getElementById("aisUpdatedBar").textContent = `AIS：${vesselUpdatedHkt}`;
+        const fb1 = vessels.find(v => v.id === "FB1" && isFinite(v.lat));
+        if (fb1 && !gpsPos && originPt.name.includes("精英號")) {
+          originPt = { name: fb1.name, lat: fb1.lat, lon: fb1.lon };
         }
+        drawVessels();
+        if (showNotice) showToast(`已更新 ${vessels.filter(v => isFinite(v.lat)).length} 艘滅火輪船位`);
+      } catch (e) {
+        document.getElementById("aisUpdatedBar").textContent = "AIS 離線";
       }
-      if (!isFinite(e0) || !isFinite(n0)) { showToast("請輸入有效 HK80 起點數字"); return; }
-      gridCfg = { eOrigin: e0, nOrigin: n0, step: st, fmt, customMap: cmap };
-      localStorage.setItem(CFG_KEY, JSON.stringify(gridCfg));
-      document.getElementById("calModal").classList.remove("open");
-      drawGrids(); drawStations();
-      showToast("已儲存並重畫行動圖 Box 格網");
-    });
+    }
 
-    // ============ INIT ============
+    // ============ BOOT ============
     async function boot() {
       sizeMapToDiagonal();
-      map = L.map("map", { zoomControl: false, attributionControl: false, maxZoom: 18, minZoom: 9 }).setView([22.295, 114.12], 11);
+      map = L.map("map", { zoomControl: false, attributionControl: false, maxZoom: 18, minZoom: 9 }).setView([22.265, 114.12], 11);
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { className: "osm-base", maxZoom: 18 }).addTo(map);
       seamarkLayer = L.tileLayer("https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png", { className: "seamark-tiles", maxZoom: 18 }).addTo(map);
 
       hk80Layer = L.layerGroup().addTo(map);
-      boxGridLayer = L.layerGroup().addTo(map);
+      mpocLayer = L.layerGroup().addTo(map);
       courseLayer = L.layerGroup().addTo(map);
       stationLayer = L.layerGroup().addTo(map);
+      vesselLayer = L.layerGroup().addTo(map);
       userLayer = L.layerGroup().addTo(map);
 
       window.addEventListener("resize", () => { sizeMapToDiagonal(); drawGrids(); });
       map.on("moveend zoomend", drawGrids);
       map.on("dragstart", () => { if (followGps) { followGps = false; syncGpsUI(); } });
-      map.on("mousemove", (ev) => {
-        const hk = wgs84ToHk80(ev.latlng.lat, ev.latlng.lng);
-        const bx = hkToBox(hk.E, hk.N);
-        document.getElementById("cursorCoord").textContent = `BOX ${bx ? bx.code : "—"} · E${Math.round(hk.E)} N${Math.round(hk.N)}`;
-      });
       map.on("click", (ev) => {
-        const hk = wgs84ToHk80(ev.latlng.lat, ev.latlng.lng);
-        const bx = hkToBox(hk.E, hk.N);
-        document.getElementById("cursorBoxInfo").textContent = `已選 BOX ${bx ? bx.code : "—"} (${ev.latlng.lat.toFixed(4)}, ${ev.latlng.lng.toFixed(4)})`;
-        if (bx) selectBoxRC(bx.r, bx.c, false);
-        else {
-          targetPt = { name: "地圖點選航點", code: "", lat: ev.latlng.lat, lon: ev.latlng.lng, rect: null };
-          updateCourse(false);
-        }
+        const mp = latLonToMpoc(ev.latlng.lat, ev.latlng.lng);
+        document.getElementById("cursorBoxInfo").textContent = `已選 MPOC ${mp.code} (${ev.latlng.lat.toFixed(4)}, ${ev.latlng.lng.toFixed(4)})`;
+        targetPt = { name: "MPOC 方格中心（1′×1′）", code: mp.code, lat: mp.cLat, lon: mp.cLon, rect: mp.rect };
+        document.getElementById("boxInput").value = mp.code;
+        document.getElementById("clearBtn").style.display = "flex";
+        updateCourse(false);
+        showToast(`已鎖定 MPOC BOX ${mp.code}`);
       });
 
-      // Controls
       document.getElementById("zoomInBtn").addEventListener("click", () => map.zoomIn());
       document.getElementById("zoomOutBtn").addEventListener("click", () => map.zoomOut());
-      document.getElementById("headingUpBtn").addEventListener("click", () => {
-        headingUp = !headingUp;
-        if (headingUp) enableCompass();
-        applyMapRotation();
-      });
+      document.getElementById("headingUpBtn").addEventListener("click", () => { headingUp = !headingUp; if (headingUp) enableCompass(); applyMapRotation(); });
       document.getElementById("fabLocateBtn").addEventListener("click", () => { enableCompass(); headingUp = true; startGps(true); });
       document.getElementById("gpsBtn").addEventListener("click", () => { enableCompass(); headingUp = true; startGps(true); });
       document.getElementById("fabAllBtn").addEventListener("click", () => {
         followGps = false; syncGpsUI();
-        if (stations.length) map.fitBounds(L.latLngBounds(stations.map(s => [s.lat, s.lon])), { padding: [70, 70] });
+        const pts = vessels.filter(v => isFinite(v.lat)).map(v => [v.lat, v.lon]);
+        if (pts.length) map.fitBounds(L.latLngBounds(pts), { padding: [70, 70] });
       });
 
+      document.getElementById("tglVessels").addEventListener("click", (e) => {
+        showVessels = !showVessels;
+        e.currentTarget.classList.toggle("on-green", showVessels);
+        e.currentTarget.textContent = `🚢 滅火輪實時：${showVessels ? "開" : "關"}`;
+        drawVessels();
+      });
+      document.getElementById("tglMpoc").addEventListener("click", (e) => {
+        showMpoc = !showMpoc;
+        e.currentTarget.classList.toggle("on-amber", showMpoc);
+        e.currentTarget.textContent = `MPOC Box：${showMpoc ? "開" : "關"}`;
+        drawGrids();
+      });
       document.getElementById("tglSeamark").addEventListener("click", (e) => {
         showSeamark = !showSeamark;
         e.currentTarget.classList.toggle("on", showSeamark);
-        e.currentTarget.textContent = `⚓ 航標圖層：${showSeamark ? "開" : "關"}`;
+        e.currentTarget.textContent = `⚓ 航標：${showSeamark ? "開" : "關"}`;
         if (showSeamark) seamarkLayer.addTo(map); else map.removeLayer(seamarkLayer);
       });
-      document.getElementById("tglBoxGrid").addEventListener("click", (e) => {
-        showBoxGrid = !showBoxGrid;
-        e.currentTarget.classList.toggle("on-amber", showBoxGrid);
-        e.currentTarget.textContent = `Box 格網：${showBoxGrid ? "開" : "關"}`;
-        drawGrids();
+      document.getElementById("tglStations").addEventListener("click", (e) => {
+        showStations = !showStations;
+        e.currentTarget.classList.toggle("on", showStations);
+        e.currentTarget.textContent = `局站：${showStations ? "開" : "關"}`;
+        drawStations();
       });
-      document.getElementById("tglHk80Grid").addEventListener("click", (e) => {
-        showHk80Grid = !showHk80Grid;
-        e.currentTarget.classList.toggle("on", showHk80Grid);
-        e.currentTarget.textContent = `HK1980 網：${showHk80Grid ? "開" : "關"}`;
+      document.getElementById("tglHk80").addEventListener("click", (e) => {
+        showHk80 = !showHk80;
+        e.currentTarget.classList.toggle("on", showHk80);
+        e.currentTarget.textContent = `HK80網：${showHk80 ? "開" : "關"}`;
         drawGrids();
       });
       document.getElementById("tglNight").addEventListener("click", (e) => {
         nightChart = !nightChart;
         e.currentTarget.classList.toggle("on", nightChart);
-        e.currentTarget.textContent = `海圖夜視：${nightChart ? "開" : "關"}`;
+        e.currentTarget.textContent = `夜視：${nightChart ? "開" : "關"}`;
         document.getElementById("mapViewport").classList.toggle("chart-dim", nightChart);
       });
+      document.getElementById("refreshAisBtn").addEventListener("click", () => loadVessels(true));
 
-      document.getElementById("goBtn").addEventListener("click", submitBoxSearch);
-      document.getElementById("boxInput").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); submitBoxSearch(); } });
-      document.getElementById("boxInput").addEventListener("input", e => {
-        document.getElementById("clearBtn").style.display = e.target.value.trim() ? "flex" : "none";
-      });
-      document.getElementById("clearBtn").addEventListener("click", () => {
-        document.getElementById("boxInput").value = "";
-        document.getElementById("clearBtn").style.display = "none";
-      });
+      document.getElementById("goBtn").addEventListener("click", submitSearch);
+      document.getElementById("boxInput").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); submitSearch(); } });
+      document.getElementById("boxInput").addEventListener("input", e => { document.getElementById("clearBtn").style.display = e.target.value.trim() ? "flex" : "none"; });
+      document.getElementById("clearBtn").addEventListener("click", () => { document.getElementById("boxInput").value = ""; document.getElementById("clearBtn").style.display = "none"; });
 
       document.querySelectorAll("[data-spd]").forEach(btn => {
         btn.addEventListener("click", () => {
@@ -1381,33 +1219,30 @@
           updateCourse(false);
         });
       });
-      document.querySelectorAll("[data-cat]").forEach(btn => {
-        btn.addEventListener("click", () => {
-          activeCat = btn.dataset.cat;
-          document.querySelectorAll("[data-cat]").forEach(b => b.classList.toggle("on-red", b === btn));
-          drawStations();
-        });
-      });
       document.getElementById("copyCoordBtn").addEventListener("click", async () => {
-        if (!targetPt) { showToast("請先揀目標 Box"); return; }
+        if (!targetPt) return;
         const hk = wgs84ToHk80(targetPt.lat, targetPt.lon);
-        const txt = `${targetPt.code ? `BOX ${targetPt.code} | ` : ""}${targetPt.lat.toFixed(5)}, ${targetPt.lon.toFixed(5)} | DDM ${fmtDDM(targetPt.lat, "N", "S")} ${fmtDDM(targetPt.lon, "E", "W")} | HK80 E${Math.round(hk.E)} N${Math.round(hk.N)}`;
-        try { await navigator.clipboard.writeText(txt); showToast("已複製目標座標！"); }
+        const txt = `MPOC BOX ${targetPt.code} | ${targetPt.lat.toFixed(5)}, ${targetPt.lon.toFixed(5)} | DDM ${fmtDDM(targetPt.lat,"N","S")} ${fmtDDM(targetPt.lon,"E","W")} | HK80 E${Math.round(hk.E)} N${Math.round(hk.N)}`;
+        try { await navigator.clipboard.writeText(txt); showToast("已複製 MPOC Box 座標！"); }
         catch { showToast(txt); }
       });
 
       try {
-        const resp = await fetch("./stations.json");
-        const data = await resp.json();
-        stations = data.stations || [];
-      } catch (e) {
-        showToast("載入滅火輪站資料失敗");
-      }
-      drawGrids();
+        const sResp = await fetch("./stations.json");
+        stations = (await sResp.json()).stations || [];
+      } catch (e) {}
       drawStations();
-      // Default demo course: Central Fireboat Station -> Victoria Harbour Box (near North Point)
-      const demo = hkToBox(838000, 818500);
-      if (demo) selectBoxRC(demo.r, demo.c, false);
+      await loadVessels(false);
+      drawGrids();
+
+      // Default real example directly matching HK CAD NOTAM C0555/26: MPOC BOX 1008 (south of Lamma)
+      const demo = parseMpocCode("1008");
+      if (demo) {
+        targetPt = { name: "南丫島南面（NOTAM C0555/26 例）", code: demo.code, lat: demo.cLat, lon: demo.cLon, rect: demo.rect };
+        document.getElementById("boxInput").value = demo.code;
+        document.getElementById("clearBtn").style.display = "flex";
+        updateCourse(false);
+      }
       renderNearestStations();
     }
 
