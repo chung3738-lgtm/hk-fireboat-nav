@@ -7,7 +7,7 @@ import os
 import re
 import urllib.request
 
-FLEET = [
+DEFAULT_FLEET = [
     # ---- 滅火輪 (Fireboats) ----
     {"id": "FB1",  "category": "fireboat",  "mmsi": "477995445", "name": "1號滅火輪「精英號」", "nameEn": "HKFSD FIREBOAT 1 (Elite)",      "base": "中區滅火輪消防局",   "size": "43m × 10m", "role": "主力旗艦（620噸，150m水炮，101人）"},
     {"id": "FB2",  "category": "fireboat",  "mmsi": "477997224", "name": "2號滅火輪",         "nameEn": "HKFSD FIREBOAT 2",              "base": "梅窩／西南水域",     "size": "30m × 7m",  "role": "西南區滅火輪（32人）"},
@@ -151,7 +151,23 @@ def process_one(v, prev_map):
     return item
 
 
+def load_fleet():
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    roster_path = os.path.join(root, "fleet_roster.json")
+    if os.path.exists(roster_path):
+        try:
+            with open(roster_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            vessels = data.get("vessels")
+            if isinstance(vessels, list) and len(vessels) >= 10:
+                return vessels
+        except Exception as e:
+            print(f"WARN: failed to load fleet_roster.json ({e}); falling back to DEFAULT_FLEET")
+    return DEFAULT_FLEET
+
+
 def main():
+    fleet = load_fleet()
     out_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "vessels.json")
     prev_map = {}
     if os.path.exists(out_path):
@@ -163,7 +179,7 @@ def main():
             pass
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
-        results = list(ex.map(lambda v: process_one(v, prev_map), FLEET))
+        results = list(ex.map(lambda v: process_one(v, prev_map), fleet))
 
     live_count = sum(1 for item in results if item.get("lat") is not None)
     for item in results:

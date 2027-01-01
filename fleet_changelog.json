@@ -1,0 +1,12 @@
+[
+  {
+    "date": "2027-01-01",
+    "checkedAt": "2027-01-01 15:01 HKT",
+    "type": "init",
+    "officialCount": 16,
+    "fleetTotal": 27,
+    "liveCount": 24,
+    "summary": "啟用每日自動核對：已收錄消防處官網 16 項艦艇資料及 27 艘處方船隻 AIS",
+    "details": []
+  }
+]

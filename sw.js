@@ -1,9 +1,11 @@
-const CACHE_NAME = 'hk-fireboat-nav-v16';
+const CACHE_NAME = 'hk-fireboat-nav-v17';
 const ASSETS = [
   './',
   './index.html',
   './stations.json',
   './vessels.json',
+  './fleet_status.json',
+  './fleet_changelog.json',
   './sea_grid.json',
   './fairways.json',
   './manifest.json',

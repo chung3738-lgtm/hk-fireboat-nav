@@ -1,0 +1,374 @@
+{
+  "updated": "2027-01-01",
+  "officialGalleryCount": 16,
+  "officialGalleryItems": [
+    {
+      "slug": "no1.html",
+      "chi": "一號滅火輪(精英號)",
+      "eng": "Fireboat 1 (Elite)",
+      "url": "https://www.hkfsd.gov.hk/chi/aboutus/gallery/fireboat/no1.html"
+    },
+    {
+      "slug": "no2.html",
+      "chi": "二號滅火輪",
+      "eng": "Fireboat 2",
+      "url": "https://www.hkfsd.gov.hk/chi/aboutus/gallery/fireboat/no2.html"
+    },
+    {
+      "slug": "no3.html",
+      "chi": "三號滅火輪",
+      "eng": "Fireboat 3",
+      "url": "https://www.hkfsd.gov.hk/chi/aboutus/gallery/fireboat/no3.html"
+    },
+    {
+      "slug": "no4.html",
+      "chi": "四號滅火輪",
+      "eng": "Fireboat 4",
+      "url": "https://www.hkfsd.gov.hk/chi/aboutus/gallery/fireboat/no4.html"
+    },
+    {
+      "slug": "no5.html",
+      "chi": "五號滅火輪",
+      "eng": "Fireboat 5",
+      "url": "https://www.hkfsd.gov.hk/chi/aboutus/gallery/fireboat/no5.html"
+    },
+    {
+      "slug": "no6-ex.html",
+      "chi": "六號滅火輪（卓越號）",
+      "eng": "Fireboat 6 (Excellence)",
+      "url": "https://www.hkfsd.gov.hk/chi/aboutus/gallery/fireboat/no6-ex.html"
+    },
+    {
+      "slug": "no7.html",
+      "chi": "七號滅火輪",
+      "eng": "Fireboat 7",
+      "url": "https://www.hkfsd.gov.hk/chi/aboutus/gallery/fireboat/no7.html"
+    },
+    {
+      "slug": "no8.html",
+      "chi": "八號滅火輪",
+      "eng": "Fireboat 8",
+      "url": "https://www.hkfsd.gov.hk/chi/aboutus/gallery/fireboat/no8.html"
+    },
+    {
+      "slug": "no11.html",
+      "chi": "十一號滅火輪",
+      "eng": "Fireboat 11",
+      "url": "https://www.hkfsd.gov.hk/chi/aboutus/gallery/fireboat/no11.html"
+    },
+    {
+      "slug": "no12.html",
+      "chi": "十二號滅火輪",
+      "eng": "Fireboat 12",
+      "url": "https://www.hkfsd.gov.hk/chi/aboutus/gallery/fireboat/no12.html"
+    },
+    {
+      "slug": "cb1.html",
+      "chi": "指揮船一號",
+      "eng": "Command Boat 1 (CB 1)",
+      "url": "https://www.hkfsd.gov.hk/chi/aboutus/gallery/fireboat/cb1.html"
+    },
+    {
+      "slug": "cb1_2.html",
+      "chi": "指揮船二號",
+      "eng": "Command Boat 2 (CB 2)",
+      "url": "https://www.hkfsd.gov.hk/chi/aboutus/gallery/fireboat/cb1_2.html"
+    },
+    {
+      "slug": "d1.html",
+      "chi": "潛水支援船",
+      "eng": "Diving Support Vessel (DSV)",
+      "url": "https://www.hkfsd.gov.hk/chi/aboutus/gallery/fireboat/d1.html"
+    },
+    {
+      "slug": "d2_3.html",
+      "chi": "潛水支援快艇(二號)",
+      "eng": "Diving Support Speedboat (Diving 2)",
+      "url": "https://www.hkfsd.gov.hk/chi/aboutus/gallery/fireboat/d2_3.html"
+    },
+    {
+      "slug": "d3.html",
+      "chi": "潛水支援快艇(三號)",
+      "eng": "Diving Support Speedboat (Diving 3)",
+      "url": "https://www.hkfsd.gov.hk/chi/aboutus/gallery/fireboat/d3.html"
+    },
+    {
+      "slug": "sb.html",
+      "chi": "快艇1號 – 8號",
+      "eng": "Speedboat 1 - 8",
+      "url": "https://www.hkfsd.gov.hk/chi/aboutus/gallery/fireboat/sb.html"
+    }
+  ],
+  "vessels": [
+    {
+      "id": "FB1",
+      "category": "fireboat",
+      "mmsi": "477995445",
+      "name": "1號滅火輪「精英號」",
+      "nameEn": "HKFSD FIREBOAT 1 (Elite)",
+      "base": "中區滅火輪消防局",
+      "size": "43m × 10m",
+      "role": "主力旗艦（620噸，150m水炮，101人）"
+    },
+    {
+      "id": "FB2",
+      "category": "fireboat",
+      "mmsi": "477997224",
+      "name": "2號滅火輪",
+      "nameEn": "HKFSD FIREBOAT 2",
+      "base": "梅窩／西南水域",
+      "size": "30m × 7m",
+      "role": "西南區滅火輪（32人）"
+    },
+    {
+      "id": "FB3",
+      "category": "fireboat",
+      "mmsi": "477995413",
+      "name": "3號滅火輪",
+      "nameEn": "HKFSD FIREBOAT 3",
+      "base": "銅鑼灣避風塘",
+      "size": "—",
+      "role": "後備滅火輪（48人）"
+    },
+    {
+      "id": "FB4",
+      "category": "fireboat",
+      "mmsi": "477995446",
+      "name": "4號滅火輪",
+      "nameEn": "HKFSD FIREBOAT 4",
+      "base": "香港仔滅火輪消防局",
+      "size": "24m × 5m",
+      "role": "香港仔及南區（24人）"
+    },
+    {
+      "id": "FB5",
+      "category": "fireboat",
+      "mmsi": "477995447",
+      "name": "5號滅火輪",
+      "nameEn": "HKFSD FIREBOAT 5",
+      "base": "屯門滅火輪消防局",
+      "size": "35m × 8m",
+      "role": "西北水域及機場（32人）"
+    },
+    {
+      "id": "FB6",
+      "category": "fireboat",
+      "mmsi": "477995414",
+      "name": "6號滅火輪「卓越號」",
+      "nameEn": "HKFSD FIREBOAT 6 (Excellence)",
+      "base": "青衣滅火輪消防局",
+      "size": "43m × 10m",
+      "role": "葵涌貨櫃碼頭／青衣油庫（100人）"
+    },
+    {
+      "id": "FB7",
+      "category": "fireboat",
+      "mmsi": "477996375",
+      "name": "7號滅火輪",
+      "nameEn": "HKFSD FIREBOAT 7",
+      "base": "海上救援西局／維港",
+      "size": "—",
+      "role": "大型滅火輪（510人）"
+    },
+    {
+      "id": "FB8",
+      "category": "fireboat",
+      "mmsi": "477995388",
+      "name": "8號滅火輪",
+      "nameEn": "HKFSD FIREBOAT 8",
+      "base": "銅鑼灣／長洲泊位",
+      "size": "18m × 5m",
+      "role": "載客／支援滅火輪（24人）"
+    },
+    {
+      "id": "FB10",
+      "category": "fireboat",
+      "mmsi": "477995448",
+      "name": "10號滅火輪",
+      "nameEn": "HKFSD FIREBOAT 10",
+      "base": "香港水域調配",
+      "size": "—",
+      "role": "消防滅火輪"
+    },
+    {
+      "id": "FB11",
+      "category": "fireboat",
+      "mmsi": "477996963",
+      "name": "11號滅火輪",
+      "nameEn": "HKFSD FIREBOAT 11",
+      "base": "西貢／東部水域",
+      "size": "—",
+      "role": "搜救／滅火輪（Callsign FBT11）"
+    },
+    {
+      "id": "FB12",
+      "category": "fireboat",
+      "mmsi": "477997085",
+      "name": "12號滅火輪",
+      "nameEn": "HKFSD FIREBOAT 12",
+      "base": "西貢／東部水域",
+      "size": "—",
+      "role": "東部水域滅火輪"
+    },
+    {
+      "id": "CB1",
+      "category": "command",
+      "mmsi": "477997076",
+      "name": "指揮船一號",
+      "nameEn": "HKFSD COMMAND BOAT 1",
+      "base": "機場海上救援東局",
+      "size": "36m × 12m",
+      "role": "機場海上救援指揮船（雙體高速）"
+    },
+    {
+      "id": "CB2",
+      "category": "command",
+      "mmsi": "477997077",
+      "name": "指揮船二號",
+      "nameEn": "HKFSD COMMAND BOAT 2",
+      "base": "機場海上救援西局",
+      "size": "36m × 12m",
+      "role": "機場海上救援指揮船（雙體高速）"
+    },
+    {
+      "id": "CB3",
+      "category": "command",
+      "mmsi": "477995978",
+      "name": "指揮船三號",
+      "nameEn": "HKFSD COMMAND BOAT 3",
+      "base": "機場海上救援局",
+      "size": "—",
+      "role": "海上救援指揮船"
+    },
+    {
+      "id": "DSV",
+      "category": "diving",
+      "mmsi": "477995389",
+      "name": "潛水支援船 (DSV)",
+      "nameEn": "HKFSD DIVING SUPPORT VESSEL",
+      "base": "昂船洲潛水基地",
+      "size": "—",
+      "role": "潛水支援主力船（配減壓艙／水下搜救）"
+    },
+    {
+      "id": "DIV2",
+      "category": "diving",
+      "mmsi": "477996169",
+      "name": "潛水支援快艇（二號）",
+      "nameEn": "HKFSD DIVING 2",
+      "base": "昂船洲潛水基地",
+      "size": "15m × 5m",
+      "role": "高速潛水支援搜救快艇"
+    },
+    {
+      "id": "DIV3",
+      "category": "diving",
+      "mmsi": "477996170",
+      "name": "潛水支援快艇（三號）",
+      "nameEn": "HKFSD DIVING 3",
+      "base": "昂船洲潛水基地",
+      "size": "31噸雙MTU",
+      "role": "高速潛水支援搜救快艇"
+    },
+    {
+      "id": "SB1",
+      "category": "speedboat",
+      "mmsi": "477997166",
+      "name": "快艇 1 號",
+      "nameEn": "HKFSD SPEEDBOAT 1",
+      "base": "機場海上救援局",
+      "size": "10m × 3m",
+      "role": "高速海上搜救快艇（HSC）"
+    },
+    {
+      "id": "SB2",
+      "category": "speedboat",
+      "mmsi": "477997167",
+      "name": "快艇 2 號",
+      "nameEn": "HKFSD SPEEDBOAT 2",
+      "base": "機場海上救援局",
+      "size": "9m × 3m",
+      "role": "高速海上搜救快艇（HSC）"
+    },
+    {
+      "id": "SB3",
+      "category": "speedboat",
+      "mmsi": "477997168",
+      "name": "快艇 3 號",
+      "nameEn": "HKFSD SPEEDBOAT 3",
+      "base": "香港水域調配",
+      "size": "9m × 3m",
+      "role": "高速海上搜救快艇（HSC）"
+    },
+    {
+      "id": "SB4",
+      "category": "speedboat",
+      "mmsi": "477997169",
+      "name": "快艇 4 號",
+      "nameEn": "HKFSD SPEEDBOAT 4",
+      "base": "機場海上救援西局",
+      "size": "9m × 3m",
+      "role": "高速海上搜救快艇（HSC）"
+    },
+    {
+      "id": "SB5",
+      "category": "speedboat",
+      "mmsi": "477997170",
+      "name": "快艇 5 號",
+      "nameEn": "HKFSD SPEEDBOAT 5",
+      "base": "香港水域調配",
+      "size": "9m × 3m",
+      "role": "高速海上搜救快艇（HSC）"
+    },
+    {
+      "id": "SB6",
+      "category": "speedboat",
+      "mmsi": "477997171",
+      "name": "快艇 6 號",
+      "nameEn": "HKFSD SPEEDBOAT 6",
+      "base": "機場海上救援西局",
+      "size": "9m × 3m",
+      "role": "高速海上搜救快艇（HSC）"
+    },
+    {
+      "id": "SB7",
+      "category": "speedboat",
+      "mmsi": "477997172",
+      "name": "快艇 7 號",
+      "nameEn": "HKFSD SPEEDBOAT 7",
+      "base": "機場海上救援局",
+      "size": "9m × 3m",
+      "role": "高速海上搜救快艇（HSC）"
+    },
+    {
+      "id": "SB8",
+      "category": "speedboat",
+      "mmsi": "477997173",
+      "name": "快艇 8 號",
+      "nameEn": "HKFSD SPEEDBOAT 8",
+      "base": "昂船洲／九龍水域",
+      "size": "9m × 3m",
+      "role": "高速海上搜救快艇（HSC）"
+    },
+    {
+      "id": "SB21",
+      "category": "speedboat",
+      "mmsi": "477995889",
+      "name": "快艇 SB21",
+      "nameEn": "HKFSD SB21",
+      "base": "維港／海上救援",
+      "size": "7m × 2m",
+      "role": "搜救支援快艇（SAR）"
+    },
+    {
+      "id": "SB22",
+      "category": "speedboat",
+      "mmsi": "477996943",
+      "name": "快艇 SB22",
+      "nameEn": "HKFSD SB22",
+      "base": "昂船洲／海上救援",
+      "size": "10m × 4m",
+      "role": "搜救支援快艇（SAR）"
+    }
+  ]
+}

@@ -335,6 +335,26 @@
     .cat-chip.command { background: rgba(245,158,11,0.2); color: #fcd34d; }
     .cat-chip.diving { background: rgba(14,165,233,0.2); color: #7dd3fc; }
     .cat-chip.speedboat { background: rgba(168,85,247,0.22); color: #d8b4fe; }
+    .fleet-audit-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      padding: 6px 9px; border-radius: 9px;
+      background: var(--bg); border: 1px solid var(--border);
+      font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums;
+    }
+    .fleet-audit-bar .ok { color: var(--green); font-weight: 700; }
+    .fleet-audit-bar .warn { color: var(--amber); font-weight: 700; }
+    .fleet-changelog {
+      display: none; flex-direction: column; gap: 6px;
+      padding: 9px 10px; border-radius: 10px;
+      background: var(--bg); border: 1px solid var(--border);
+      font-size: 11.5px; color: var(--muted); line-height: 1.45;
+    }
+    .fleet-changelog.open { display: flex; }
+    .fleet-log-item { border-top: 1px solid var(--border); padding-top: 6px; }
+    .fleet-log-item:first-child { border-top: 0; padding-top: 0; }
+    .fleet-log-date { color: var(--cyan); font-weight: 800; font-size: 11px; font-variant-numeric: tabular-nums; }
+    .fleet-log-sum { color: var(--fg); font-weight: 700; margin-top: 1px; }
+    .fleet-log-det { margin: 3px 0 0 14px; padding: 0; font-size: 11px; color: var(--muted); }
 
     .grid-box-label {
       display: inline-block;
@@ -714,6 +734,11 @@
           <div style="font-size:13px;font-weight:800;">🚢 香港消防處全船隊（<span id="liveVesselCount">0</span>/<span id="totalVesselCount">0</span> 艘有訊號）</div>
           <span style="font-size:10.5px;color:var(--green);font-weight:700;">每 30 分鐘更新</span>
         </div>
+        <div class="fleet-audit-bar" id="fleetAuditBar">
+          <span id="fleetCheckText">每日核對：載入中…</span>
+          <button id="toggleFleetLogBtn" type="button" class="mini-btn">改動紀錄</button>
+        </div>
+        <div id="fleetChangelogBox" class="fleet-changelog"></div>
         <div id="fleetFilterBar" class="fleet-tabs" role="tablist" aria-label="船隊分類篩選">
           <button type="button" class="fleet-tab active" data-cat="all">全部 <span data-cnt="all"></span></button>
           <button type="button" class="fleet-tab" data-cat="fireboat"><span class="cat-dot" style="background:#ef4444;"></span>滅火輪 <span data-cnt="fireboat"></span></button>
@@ -725,7 +750,7 @@
       </section>
 
       <div class="footer-note">
-        AIS：ShipFinder / MarineTraffic（每 30 分鐘自動更新）· 局站：CSDI · 航標：OpenSeaMap
+        AIS：ShipFinder / MarineTraffic（每 30 分鐘自動更新）· 每日 05:15 HKT 自動核對消防處官網及 AIS 船隊改動 · 局站：CSDI · 航標：OpenSeaMap
       </div>
     </div>
   </main>
@@ -2282,14 +2307,69 @@
         catch { showToast(txt); }
       });
 
-      const [sRes, gRes, fRes] = await Promise.allSettled([
+      const tsBust = Date.now();
+      const [sRes, gRes, fRes, fsRes, fcRes] = await Promise.allSettled([
         fetch("./stations.json").then(r => r.json()),
         fetch("./sea_grid.json").then(r => r.json()),
-        fetch("./fairways.json").then(r => r.json())
+        fetch("./fairways.json").then(r => r.json()),
+        fetch(`./fleet_status.json?t=${tsBust}`, { cache: "no-store" }).then(r => r.ok ? r.json() : null),
+        fetch(`./fleet_changelog.json?t=${tsBust}`, { cache: "no-store" }).then(r => r.ok ? r.json() : [])
       ]);
       if (sRes.status === "fulfilled") stations = sRes.value.stations || [];
       if (gRes.status === "fulfilled" && gRes.value && gRes.value.b64) seaGrid = decodeSeaGrid(gRes.value);
       if (fRes.status === "fulfilled") fairways = fRes.value.fairways || [];
+
+      const fleetStatus = (fsRes.status === "fulfilled" && fsRes.value) ? fsRes.value : null;
+      const fleetLogs = (fcRes.status === "fulfilled" && Array.isArray(fcRes.value)) ? fcRes.value : [];
+      const checkTxtEl = document.getElementById("fleetCheckText");
+      const logBtnEl = document.getElementById("toggleFleetLogBtn");
+      const logBoxEl = document.getElementById("fleetChangelogBox");
+      if (checkTxtEl) {
+        if (fleetStatus && fleetStatus.lastCheckedDate) {
+          const badgeCls = fleetStatus.hasChangesToday ? "warn" : (fleetStatus.officialCheckedOk === false ? "warn" : "ok");
+          const statusLbl = fleetStatus.hasChangesToday
+            ? "🔔 有船隊改動"
+            : (fleetStatus.officialCheckedOk === false ? "官網暫未能連線" : "無船隻改動");
+          checkTxtEl.innerHTML = `每日核對：${esc(fleetStatus.lastCheckedDate)} · <span class="${badgeCls}">${statusLbl}</span>`;
+          checkTxtEl.title = `上次核對：${fleetStatus.lastCheckedAt || fleetStatus.lastCheckedDate}\n${fleetStatus.summary || ""}`;
+        } else {
+          checkTxtEl.textContent = "每日 05:15 HKT 自動核對船隊";
+        }
+      }
+      if (logBtnEl && logBoxEl) {
+        logBtnEl.addEventListener("click", () => {
+          const open = logBoxEl.classList.toggle("open");
+          logBtnEl.textContent = open ? "收起紀錄" : "改動紀錄";
+          if (open) {
+            const parts = [];
+            if (fleetStatus && fleetStatus.summary) {
+              parts.push(
+                `<div class="fleet-log-item">` +
+                `<div class="fleet-log-date">最新核對：${esc(fleetStatus.lastCheckedAt || fleetStatus.lastCheckedDate || "—")}</div>` +
+                `<div class="fleet-log-sum">${esc(fleetStatus.summary)}</div>` +
+                `</div>`
+              );
+            }
+            if (fleetLogs.length) {
+              fleetLogs.slice(0, 12).forEach(entry => {
+                const dets = Array.isArray(entry.details) && entry.details.length
+                  ? `<ul class="fleet-log-det">${entry.details.map(d => `<li>${esc(d)}</li>`).join("")}</ul>`
+                  : "";
+                parts.push(
+                  `<div class="fleet-log-item">` +
+                  `<div class="fleet-log-date">${esc(entry.checkedAt || entry.date || "—")}</div>` +
+                  `<div class="fleet-log-sum">${esc(entry.summary || "")}</div>` +
+                  dets +
+                  `</div>`
+                );
+              });
+            } else if (!parts.length) {
+              parts.push(`<div>暫無船隊改動紀錄。</div>`);
+            }
+            logBoxEl.innerHTML = parts.join("");
+          }
+        });
+      }
 
       drawFairways();
       drawStations();
