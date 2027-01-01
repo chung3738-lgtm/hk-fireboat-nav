@@ -342,7 +342,40 @@
     .kpi-val.amber { color: var(--amber); }
     .kpi-val.green { color: var(--green); }
 
-    .speed-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); }
+    .speed-box {
+      display: flex; flex-direction: column; gap: 6px;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 10px; padding: 9px 11px;
+    }
+    .speed-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 12px; color: var(--muted); font-weight: 700;
+    }
+    .speed-val-badge {
+      font-size: 14px; font-weight: 900; color: var(--cyan);
+      font-variant-numeric: tabular-nums;
+    }
+    .speed-slider {
+      -webkit-appearance: none; appearance: none;
+      width: 100%; height: 8px; border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8 var(--spd-pct, 28%), #1e3a5f var(--spd-pct, 28%));
+      outline: none; cursor: pointer; touch-action: pan-x;
+    }
+    .speed-slider::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 24px; height: 24px; border-radius: 50%;
+      background: #38bdf8; border: 3px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.45); cursor: grab;
+    }
+    .speed-slider::-moz-range-thumb {
+      width: 24px; height: 24px; border-radius: 50%;
+      background: #38bdf8; border: 3px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.45); cursor: grab;
+    }
+    .speed-ticks {
+      display: flex; justify-content: space-between;
+      font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums;
+    }
     .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
     .btn {
       padding: 9px 10px; border-radius: 10px; font-size: 12.5px; font-weight: 800;
@@ -352,12 +385,6 @@
     }
     .btn-amber { background: #f59e0b; color: #0f172a; border-color: #f59e0b; }
     .btn-blue { background: #0284c7; color: #fff; border-color: #0284c7; }
-
-    .notice-box {
-      font-size: 11.5px; line-height: 1.45; color: #cbd5e1;
-      background: rgba(56, 189, 248, 0.09); border: 1px dashed rgba(56, 189, 248, 0.45);
-      border-radius: 10px; padding: 8px 10px;
-    }
 
     .list-box { display: flex; flex-direction: column; gap: 7px; }
     .st-item {
@@ -507,16 +534,6 @@
         </div>
         <div id="destTitle" style="font-size:15px;font-weight:800;">請輸入 MPOC Box 或點按地圖方格</div>
 
-        <div class="quad-row" id="quadRow">
-          <span>細分格：</span>
-          <button type="button" class="pill" data-quad="A">A</button>
-          <button type="button" class="pill" data-quad="B">B</button>
-          <button type="button" class="pill" data-quad="C">C</button>
-          <button type="button" class="pill" data-quad="D">D</button>
-          <button type="button" class="pill" data-quad="ALL">全格</button>
-          <span id="quadOrderHint" style="margin-left:auto;font-size:10.5px;color:var(--muted);">A左下 B右下 C左上 D右上</span>
-        </div>
-
         <div class="kpi-grid">
           <div class="kpi">
             <div class="kpi-lbl">真北航向</div>
@@ -534,13 +551,22 @@
 
         <div id="coordDetail" style="font-size:11.5px;color:var(--muted);line-height:1.45;font-variant-numeric:tabular-nums;"></div>
 
-        <div class="speed-row">
-          <span>估算航速：</span>
-          <button type="button" class="pill" data-spd="8">8 節</button>
-          <button type="button" class="pill on" data-spd="12">12 節</button>
-          <button type="button" class="pill" data-spd="18">18 節</button>
-          <button type="button" class="pill" data-spd="25">25 節</button>
-          <span id="liveSpeedTxt" style="margin-left:auto;color:var(--cyan);font-weight:700;"></span>
+        <div class="speed-box">
+          <div class="speed-head">
+            <span>估算航速</span>
+            <span style="display:inline-flex;align-items:center;gap:8px;">
+              <span id="liveSpeedTxt" style="font-size:11px;color:var(--green);font-weight:700;"></span>
+              <span id="speedValBadge" class="speed-val-badge">12 節</span>
+            </span>
+          </div>
+          <input id="speedSlider" type="range" class="speed-slider" min="1" max="40" step="1" value="12" aria-label="調整估算航速（1 至 40 節）" />
+          <div class="speed-ticks">
+            <span>1 節</span>
+            <span>10</span>
+            <span>20</span>
+            <span>30</span>
+            <span>40 節</span>
+          </div>
         </div>
 
         <div class="btn-row">
@@ -1042,18 +1068,9 @@
       showToast(`已改由「${name}」出發`);
     };
 
-    function syncQuadUI() {
-      const activeQuad = targetPt ? (targetPt.quad || "ALL") : "";
-      document.querySelectorAll("[data-quad]").forEach(btn => {
-        const isOn = activeQuad && btn.dataset.quad === activeQuad;
-        btn.classList.toggle("on-amber", isOn);
-      });
-    }
-
     // ============ COURSE & DASHBOARD ============
     function updateCourse(fitView) {
       courseLayer.clearLayers();
-      syncQuadUI();
       if (!targetPt) return;
 
       const mp = targetPt.baseCode
@@ -1091,7 +1108,7 @@
       const dMeters = distM(originPt.lat, originPt.lon, targetPt.lat, targetPt.lon);
       const dNm = dMeters / 1852;
       const brg = bearingDeg(originPt.lat, originPt.lon, targetPt.lat, targetPt.lon);
-      const spd = (gpsPos && gpsPos.speedKn && gpsPos.speedKn > 1.2) ? gpsPos.speedKn : estKnots;
+      const spd = Math.max(1, Math.min(40, estKnots));
       const etaMins = spd > 0 ? Math.round((dNm / spd) * 60) : 0;
       const etaTxt = etaMins < 60 ? `${Math.max(1, etaMins)} 分鐘` : `${Math.floor(etaMins/60)}h ${etaMins%60}m`;
       const brgStr = `${String(Math.round(brg) % 360).padStart(3, "0")}°T`;
@@ -1390,39 +1407,32 @@
       document.getElementById("boxInput").addEventListener("input", e => { document.getElementById("clearBtn").style.display = e.target.value.trim() ? "flex" : "none"; });
       document.getElementById("clearBtn").addEventListener("click", () => { document.getElementById("boxInput").value = ""; document.getElementById("clearBtn").style.display = "none"; });
 
-      document.querySelectorAll("[data-quad]").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const base = targetPt && targetPt.baseCode
-            ? targetPt.baseCode
-            : (targetPt ? latLonToMpoc(targetPt.lat, targetPt.lon, false).baseCode : "1008");
-          const q = btn.dataset.quad === "ALL" ? null : btn.dataset.quad;
-          const mp = parseMpocCode(q ? `${base}${q}` : base);
-          if (!mp) return;
-          targetPt = {
-            name: mp.quad ? `象限中心（30″×30″ · ${quadDirZH(mp.quad)}）` : `MPOC 母格中心（1′×1′）`,
-            code: mp.code,
-            baseCode: mp.baseCode,
-            quad: mp.quad,
-            lat: mp.cLat,
-            lon: mp.cLon,
-            rect: mp.rect,
-            parentRect: mp.parentRect,
-            source: "code"
-          };
-          document.getElementById("boxInput").value = mp.code;
-          document.getElementById("clearBtn").style.display = "flex";
+      const speedSlider = document.getElementById("speedSlider");
+      const speedValBadge = document.getElementById("speedValBadge");
+      try {
+        const savedSpd = parseInt(localStorage.getItem("hk_fb_est_kn") || "", 10);
+        if (savedSpd >= 1 && savedSpd <= 40) estKnots = savedSpd;
+      } catch (e) {}
+      function syncSpeedUI() {
+        const v = Math.max(1, Math.min(40, Math.round(estKnots)));
+        estKnots = v;
+        if (speedSlider) {
+          speedSlider.value = String(v);
+          const pct = ((v - 1) / 39) * 100;
+          speedSlider.style.setProperty("--spd-pct", `${pct.toFixed(1)}%`);
+        }
+        if (speedValBadge) speedValBadge.textContent = `${v} 節`;
+      }
+      if (speedSlider) {
+        speedSlider.addEventListener("input", () => {
+          estKnots = Number(speedSlider.value);
+          try { localStorage.setItem("hk_fb_est_kn", String(estKnots)); } catch (e) {}
+          syncSpeedUI();
           updateCourse(false);
-          showToast(`已切換至 MPOC BOX ${mp.code}`);
         });
-      });
+      }
+      syncSpeedUI();
 
-      document.querySelectorAll("[data-spd]").forEach(btn => {
-        btn.addEventListener("click", () => {
-          estKnots = Number(btn.dataset.spd);
-          document.querySelectorAll("[data-spd]").forEach(b => b.classList.toggle("on", b === btn));
-          updateCourse(false);
-        });
-      });
       document.getElementById("copyCoordBtn").addEventListener("click", async () => {
         if (!targetPt) return;
         const hk = wgs84ToHk80(targetPt.lat, targetPt.lon);
@@ -1435,7 +1445,6 @@
         const sResp = await fetch("./stations.json");
         stations = (await sResp.json()).stations || [];
       } catch (e) {}
-      syncQuadUI();
       drawStations();
       await loadVessels(false);
       drawGrids();
