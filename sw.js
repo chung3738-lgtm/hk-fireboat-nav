@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hk-fireboat-nav-v3';
+const CACHE_NAME = 'hk-fireboat-nav-v4';
 const ASSETS = [
   './',
   './index.html',

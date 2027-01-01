@@ -637,6 +637,8 @@
     function esc(s) {
       return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
+    function hasNum(x) { return typeof x === "number" && Number.isFinite(x); }
+    function hasCoord(v) { return !!v && hasNum(v.lat) && hasNum(v.lon) && v.lat > 20 && v.lon > 110; }
     let toastT = null;
     function showToast(msg) {
       const el = document.getElementById("toast");
@@ -789,14 +791,14 @@
 
     function drawVessels() {
       vesselLayer.clearLayers();
-      const located = vessels.filter(v => isFinite(v.lat) && isFinite(v.lon));
+      const located = vessels.filter(v => hasCoord(v));
       document.getElementById("liveVesselCount").textContent = String(located.length);
       renderVesselList();
       if (!showVessels) return;
 
       located.forEach(v => {
-        const isMoving = isFinite(v.speedKn) && v.speedKn >= 0.8;
-        const rot = isFinite(v.course) ? Math.round(v.course) : (isFinite(v.heading) ? Math.round(v.heading) : 0);
+        const isMoving = hasNum(v.speedKn) && v.speedKn >= 0.8;
+        const rot = hasNum(v.course) ? Math.round(v.course) : (hasNum(v.heading) ? Math.round(v.heading) : 0);
         const mp = latLonToMpoc(v.lat, v.lon);
         const color = isMoving ? "#22c55e" : "#ef4444";
         const tagTxt = isMoving ? `${v.id} ${v.speedKn.toFixed(1)}kn` : v.id;
@@ -831,7 +833,7 @@
               <div style="color:#475569;font-size:11.5px;margin-top:2px;">${esc(v.role)} · MMSI ${esc(v.mmsi)}</div>
               <div style="color:#0f172a;font-size:11.5px;margin-top:4px;">
                 目前位置：<strong>MPOC ${mp.code}</strong><br/>
-                航速 / 航向：<strong>${isFinite(v.speedKn) ? v.speedKn.toFixed(1) + " kn" : "—"}</strong> / ${isFinite(v.course) ? Math.round(v.course) + "°" : "—"}<br/>
+                航速 / 航向：<strong>${hasNum(v.speedKn) ? v.speedKn.toFixed(1) + " kn" : "—"}</strong> / ${hasNum(v.course) ? Math.round(v.course) + "°" : "—"}<br/>
                 AIS 時間：${esc(v.lastUpdate || "—")}
               </div>
               <div style="display:flex;gap:5px;margin-top:8px;flex-wrap:wrap;">
@@ -848,8 +850,8 @@
       const box = document.getElementById("vesselList");
       if (!vessels.length) { box.innerHTML = `<div class="st-sub">暫無船位資料</div>`; return; }
       box.innerHTML = vessels.map(v => {
-        const ok = isFinite(v.lat) && isFinite(v.lon);
-        const isMoving = ok && isFinite(v.speedKn) && v.speedKn >= 0.8;
+        const ok = hasCoord(v);
+        const isMoving = ok && hasNum(v.speedKn) && v.speedKn >= 0.8;
         const mp = ok ? latLonToMpoc(v.lat, v.lon) : null;
         return `
           <div class="st-item ${isMoving ? "moving" : ""}">
@@ -858,7 +860,7 @@
               <span class="st-badge ${isMoving ? "live" : (ok ? "amber" : "")}">${ok ? (isMoving ? `${v.speedKn.toFixed(1)} kn · MPOC ${mp.code}` : `MPOC ${mp.code}`) : "暫無最新訊號"}</span>
             </div>
             <div class="st-sub">MMSI ${esc(v.mmsi)} · ${esc(v.role)}</div>
-            <div class="st-sub">${ok ? `AIS 更新：${esc(v.lastUpdate || "—")}${isFinite(v.course) ? ` · 航向 ${Math.round(v.course)}°` : ""}` : `常駐：${esc(v.base)}（點擊下方即時 AIS 追蹤）`}</div>
+            <div class="st-sub">${ok ? `AIS 更新：${esc(v.lastUpdate || "—")}${hasNum(v.course) ? ` · 航向 ${Math.round(v.course)}°` : ""}` : `常駐：${esc(v.base)}（點擊下方即時 AIS 追蹤）`}</div>
             <div class="st-actions">
               ${ok ? `<button type="button" class="mini-btn go" onclick="window.__focusVessel('${v.id}')">地圖睇位置</button>` : ""}
               ${ok ? `<button type="button" class="mini-btn" onclick="window.__setOriginLatLon(${v.lat},${v.lon},'${esc(v.name)}')">由此船出發</button>` : ""}
@@ -871,7 +873,7 @@
 
     window.__focusVessel = function (id) {
       const v = vessels.find(x => x.id === id);
-      if (!v || !isFinite(v.lat)) return;
+      if (!v || !hasCoord(v)) return;
       followGps = false; syncGpsUI();
       map.setView([v.lat, v.lon], Math.max(map.getZoom(), 14), { animate: true });
       const mp = latLonToMpoc(v.lat, v.lon);
@@ -1016,7 +1018,7 @@
       // 4) Live Fireboat vessel search (name / ID / MMSI)
       const q = raw.toLowerCase();
       const vHit = vessels.find(v =>
-        isFinite(v.lat) && (
+        hasCoord(v) && (
           v.id.toLowerCase() === q ||
           v.mmsi === raw ||
           v.name.toLowerCase().includes(q) ||
@@ -1120,12 +1122,12 @@
         vessels = data.vessels || [];
         vesselUpdatedHkt = data.updatedHkt || "";
         document.getElementById("aisUpdatedBar").textContent = `AIS：${vesselUpdatedHkt}`;
-        const fb1 = vessels.find(v => v.id === "FB1" && isFinite(v.lat));
+        const fb1 = vessels.find(v => v.id === "FB1" && hasCoord(v));
         if (fb1 && !gpsPos && originPt.name.includes("精英號")) {
           originPt = { name: fb1.name, lat: fb1.lat, lon: fb1.lon };
         }
         drawVessels();
-        if (showNotice) showToast(`已更新 ${vessels.filter(v => isFinite(v.lat)).length} 艘滅火輪船位`);
+        if (showNotice) showToast(`已更新 ${vessels.filter(v => hasCoord(v)).length} 艘滅火輪船位`);
       } catch (e) {
         document.getElementById("aisUpdatedBar").textContent = "AIS 離線";
       }
@@ -1165,7 +1167,7 @@
       document.getElementById("gpsBtn").addEventListener("click", () => { enableCompass(); headingUp = true; startGps(true); });
       document.getElementById("fabAllBtn").addEventListener("click", () => {
         followGps = false; syncGpsUI();
-        const pts = vessels.filter(v => isFinite(v.lat)).map(v => [v.lat, v.lon]);
+        const pts = vessels.filter(v => hasCoord(v)).map(v => [v.lat, v.lon]);
         if (pts.length) map.fitBounds(L.latLngBounds(pts), { padding: [70, 70] });
       });
 
