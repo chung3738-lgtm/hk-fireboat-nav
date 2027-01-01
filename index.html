@@ -153,9 +153,12 @@
     .map-viewport {
       position: relative; width: 100%; height: 450px; overflow: hidden;
       background: #0b1628;
+      touch-action: none; user-select: none; -webkit-user-select: none;
+      cursor: grab;
       --map-rot: 0deg;
       --map-counter-rot: 0deg;
     }
+    .map-viewport.dragging { cursor: grabbing; }
     @media (min-width: 980px) {
       .map-viewport { height: calc(100vh - 238px); min-height: 510px; }
     }
@@ -164,8 +167,10 @@
       width: 100%; height: 100%; z-index: 1; background: #0b1628;
       transform: translate(-50%, -50%) rotate(var(--map-rot, 0deg));
       transform-origin: 50% 50%;
-      transition: transform 0.22s ease-out;
+      transition: transform 0.2s ease-out;
+      will-change: transform;
     }
+    .map-viewport.dragging #map { transition: none; }
     .chart-dim .leaflet-tile-pane .osm-base { filter: brightness(0.76) contrast(1.08) saturate(0.88) hue-rotate(185deg) invert(0.92); }
     .seamark-tiles { opacity: 0.96; }
 
@@ -900,7 +905,14 @@
     let estKnots = 12;
 
     let watchId = null, gpsPos = null, userHeading = null, hasAbsCompass = false;
-    let followGps = false, headingUp = true, smoothHeading = 0, hasSmoothHeading = false, userConeEl = null;
+    let followGps = false, headingUp = true, smoothHeading = 0, hasSmoothHeading = false, currentMapRotDeg = 0;
+    let isDraggingMap = false, userConeEl = null;
+
+    window.__setHeading = function (deg) {
+      if (deg === null || !isFinite(deg)) { userHeading = null; }
+      else { userHeading = ((deg % 360) + 360) % 360; }
+      applyMapRotation();
+    };
 
     // ============ MAP TYPE SWITCHER (Google Maps style) ============
     const MAP_TYPE_NAMES = { standard: "預設", satellite: "衛星", hybrid: "混合", terrain: "地形" };
@@ -1169,15 +1181,32 @@
       return { pts, isSeaRouted: true, fairwayNames: detectFairwaysAlong(rawPts) };
     }
 
+    // ============ EXACT ROTATED COORDINATE TRANSFORMS ============
+    function screenToMapPoint(clientX, clientY) {
+      const vp = document.getElementById("mapViewport").getBoundingClientRect();
+      const el = document.getElementById("map");
+      const sx = clientX - (vp.left + vp.width / 2);
+      const sy = clientY - (vp.top + vp.height / 2);
+      const rad = (-currentMapRotDeg) * Math.PI / 180;
+      const c = Math.cos(rad), s = Math.sin(rad);
+      return L.point((sx * c - sy * s) + el.clientWidth / 2, (sx * s + sy * c) + el.clientHeight / 2);
+    }
+    function screenDeltaToMapDelta(dx, dy) {
+      const rad = (-currentMapRotDeg) * Math.PI / 180;
+      const c = Math.cos(rad), s = Math.sin(rad);
+      return { x: dx * c - dy * s, y: dx * s + dy * c };
+    }
+
     // ============ ROTATION ENGINE ============
     function sizeMapToDiagonal() {
       const vp = document.getElementById("mapViewport"), el = document.getElementById("map");
       if (!vp || !el) return;
-      const diag = Math.ceil(Math.hypot(vp.clientWidth || 390, vp.clientHeight || 450)) + 52;
+      const diag = Math.ceil(Math.hypot(vp.clientWidth || 390, vp.clientHeight || 450)) + 56;
       el.style.width = `${diag}px`; el.style.height = `${diag}px`;
       if (map) map.invalidateSize({ animate: false });
     }
     function applyMapRotation() {
+      if (isDraggingMap) return; // never fight user's finger mid-drag!
       const vp = document.getElementById("mapViewport");
       const needle = document.getElementById("northNeedle");
       let rot = 0;
@@ -1186,6 +1215,7 @@
         else smoothHeading += deltaAngle(smoothHeading, userHeading);
         rot = -smoothHeading;
       } else { smoothHeading = 0; hasSmoothHeading = false; rot = 0; }
+      currentMapRotDeg = rot;
       vp.style.setProperty("--map-rot", `${rot.toFixed(1)}deg`);
       vp.style.setProperty("--map-counter-rot", `${(-rot).toFixed(1)}deg`);
       if (needle) needle.style.transform = `rotate(${rot.toFixed(1)}deg)`;
@@ -1200,6 +1230,162 @@
         const rel = (headingUp && isFinite(userHeading)) ? deltaAngle(userHeading, brg) : brg;
         document.getElementById("hudArrowSvg").style.transform = `rotate(${rel.toFixed(1)}deg)`;
       }
+    }
+
+    // ============ CUSTOM ROTATED PAN / PINCH / TAP CONTROLLER ============
+    function attachRotatedMapGestures(onTapLatLng) {
+      const vp = document.getElementById("mapViewport");
+      const activeTouches = new Map();
+      let panLast = null, movedPx = 0, startTime = 0, pinchState = null, mouseDown = false, isControlTarget = false;
+      let velX = 0, velY = 0, lastMoveT = 0, inertiaRaf = null;
+
+      function stopInertia() { if (inertiaRaf) { cancelAnimationFrame(inertiaRaf); inertiaRaf = null; } }
+      function isUiEl(target) {
+        return !!(target && target.closest(
+          ".map-tl-controls, .map-fab-group, .maptype-popover, #mapTypeBtn, #expandMapBtn, .compass-pill, .leaflet-popup, .st-pin, .vessel-wrap, .wp-pin, .target-pin, .user-dot-wrap, .confirm-backdrop"
+        ));
+      }
+      function startInertia() {
+        if (Math.hypot(velX, velY) < 0.08) return;
+        let lastT = performance.now();
+        function step(now) {
+          const dt = Math.min(32, now - lastT); lastT = now;
+          velX *= Math.pow(0.92, dt / 16);
+          velY *= Math.pow(0.92, dt / 16);
+          if (Math.hypot(velX, velY) < 0.04) { inertiaRaf = null; drawGrids(); return; }
+          const md = screenDeltaToMapDelta(velX * dt, velY * dt);
+          map.panBy([-md.x, -md.y], { animate: false });
+          inertiaRaf = requestAnimationFrame(step);
+        }
+        inertiaRaf = requestAnimationFrame(step);
+      }
+
+      function handleMapTap(clientX, clientY) {
+        const pop = document.getElementById("mapTypePopover");
+        if (pop && pop.classList.contains("open")) { pop.classList.remove("open"); return; }
+        const pt = screenToMapPoint(clientX, clientY);
+        const ll = map.containerPointToLatLng(pt);
+        if (typeof onTapLatLng === "function") onTapLatLng(ll);
+      }
+
+      // Touch gestures (1-finger rotated pan + 2-finger pinch zoom)
+      vp.addEventListener("touchstart", (e) => {
+        stopInertia();
+        isControlTarget = isUiEl(e.target);
+        if (isControlTarget) return;
+        for (const t of e.changedTouches) activeTouches.set(t.identifier, { x: t.clientX, y: t.clientY });
+
+        if (activeTouches.size === 1) {
+          const t = e.touches[0];
+          panLast = { x: t.clientX, y: t.clientY };
+          movedPx = 0; startTime = performance.now(); lastMoveT = startTime; velX = 0; velY = 0;
+          pinchState = null;
+          isDraggingMap = true;
+          vp.classList.add("dragging");
+        } else if (activeTouches.size === 2) {
+          const pts = [...activeTouches.values()];
+          const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          const midX = (pts[0].x + pts[1].x) / 2, midY = (pts[0].y + pts[1].y) / 2;
+          pinchState = { startDist: Math.max(10, dist), startZoom: map.getZoom(), midLatLng: map.containerPointToLatLng(screenToMapPoint(midX, midY)) };
+          movedPx = 999;
+          if (followGps) { followGps = false; syncGpsUI(); }
+        }
+      }, { passive: true });
+
+      vp.addEventListener("touchmove", (e) => {
+        if (isControlTarget) return;
+        for (const t of e.changedTouches) {
+          if (activeTouches.has(t.identifier)) activeTouches.set(t.identifier, { x: t.clientX, y: t.clientY });
+        }
+        if (activeTouches.size === 2 && pinchState) {
+          e.preventDefault();
+          const pts = [...activeTouches.values()];
+          const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          const scale = dist / pinchState.startDist;
+          const targetZ = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), pinchState.startZoom + Math.log2(scale)));
+          if (Math.abs(targetZ - map.getZoom()) > 0.04) {
+            map.setZoomAround(pinchState.midLatLng, targetZ, { animate: false });
+          }
+          return;
+        }
+        if (activeTouches.size === 1 && panLast) {
+          e.preventDefault();
+          const t = e.touches[0];
+          const dx = t.clientX - panLast.x, dy = t.clientY - panLast.y;
+          const now = performance.now();
+          const dt = Math.max(1, now - lastMoveT);
+          movedPx += Math.hypot(dx, dy);
+          velX = dx / dt; velY = dy / dt;
+          panLast = { x: t.clientX, y: t.clientY }; lastMoveT = now;
+          if (movedPx > 4 && followGps) { followGps = false; syncGpsUI(); }
+          const md = screenDeltaToMapDelta(dx, dy);
+          map.panBy([-md.x, -md.y], { animate: false });
+        }
+      }, { passive: false });
+
+      function endTouch(e) {
+        if (isControlTarget) {
+          if (e.touches.length === 0) isControlTarget = false;
+          return;
+        }
+        const wasSingle = activeTouches.size === 1 && !pinchState;
+        const lastX = panLast ? panLast.x : 0, lastY = panLast ? panLast.y : 0;
+        for (const t of e.changedTouches) activeTouches.delete(t.identifier);
+
+        if (activeTouches.size === 1) {
+          const rem = [...activeTouches.values()][0];
+          panLast = { x: rem.x, y: rem.y };
+          pinchState = null;
+          return;
+        }
+        if (activeTouches.size === 0) {
+          isDraggingMap = false;
+          vp.classList.remove("dragging");
+          panLast = null; pinchState = null;
+          if (wasSingle && movedPx <= 8 && (performance.now() - startTime) < 420) {
+            handleMapTap(lastX, lastY);
+          } else if (movedPx > 10) {
+            startInertia();
+          }
+          drawGrids();
+          applyMapRotation();
+        }
+      }
+      vp.addEventListener("touchend", endTouch, { passive: true });
+      vp.addEventListener("touchcancel", endTouch, { passive: true });
+
+      // Mouse drag & click (desktop)
+      vp.addEventListener("mousedown", (e) => {
+        if (e.button !== 0 || isUiEl(e.target)) return;
+        stopInertia();
+        mouseDown = true;
+        isDraggingMap = true;
+        vp.classList.add("dragging");
+        panLast = { x: e.clientX, y: e.clientY };
+        movedPx = 0; startTime = performance.now(); lastMoveT = startTime; velX = 0; velY = 0;
+      });
+      window.addEventListener("mousemove", (e) => {
+        if (!mouseDown || !panLast) return;
+        const dx = e.clientX - panLast.x, dy = e.clientY - panLast.y;
+        const now = performance.now(), dt = Math.max(1, now - lastMoveT);
+        movedPx += Math.hypot(dx, dy);
+        velX = dx / dt; velY = dy / dt;
+        panLast = { x: e.clientX, y: e.clientY }; lastMoveT = now;
+        if (movedPx > 4 && followGps) { followGps = false; syncGpsUI(); }
+        const md = screenDeltaToMapDelta(dx, dy);
+        map.panBy([-md.x, -md.y], { animate: false });
+      });
+      window.addEventListener("mouseup", (e) => {
+        if (!mouseDown) return;
+        mouseDown = false; isDraggingMap = false;
+        vp.classList.remove("dragging");
+        const tapOk = movedPx <= 7 && (performance.now() - startTime) < 450 && !isUiEl(e.target);
+        panLast = null;
+        if (tapOk) handleMapTap(e.clientX, e.clientY);
+        else if (movedPx > 10) startInertia();
+        drawGrids();
+        applyMapRotation();
+      });
     }
 
     // ============ DRAW MPOC BOX GRID ============
@@ -1735,7 +1921,30 @@
     // ============ BOOT ============
     async function boot() {
       sizeMapToDiagonal();
-      map = L.map("map", { zoomControl: false, attributionControl: false, maxZoom: 18, minZoom: 9 }).setView([22.265, 114.12], 11);
+      map = L.map("map", {
+        zoomControl: false,
+        attributionControl: false,
+        dragging: false,          // Replaced with exact rotation-aware pan/pinch/tap controller!
+        tap: false,
+        doubleClickZoom: false,
+        scrollWheelZoom: true,
+        zoomSnap: 0.25,
+        zoomDelta: 1,
+        maxZoom: 18,
+        minZoom: 9
+      }).setView([22.265, 114.12], 11);
+
+      // Fix Leaflet's rotated getBoundingClientRect() math so wheel-zoom & popups align 100%!
+      map.mouseEventToContainerPoint = function (e) {
+        return screenToMapPoint(e.clientX, e.clientY);
+      };
+      window.__mapDebug = () => ({
+        center: map.getCenter(),
+        zoom: map.getZoom(),
+        rotDeg: currentMapRotDeg,
+        project: (lat, lng) => map.latLngToContainerPoint([lat, lng])
+      });
+
       baseTileGroup = L.layerGroup().addTo(map);
       setMapType(mapType);
       seamarkLayer = L.tileLayer("https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png", { className: "seamark-tiles", maxZoom: 18 }).addTo(map);
@@ -1817,16 +2026,14 @@
         }
       });
 
-      window.addEventListener("resize", () => { sizeMapToDiagonal(); drawGrids(); });
-      map.on("moveend zoomend", drawGrids);
-      map.on("zoomend", () => { if (targetPt) updateCourse(false); });
-      map.on("dragstart", () => { if (followGps) { followGps = false; syncGpsUI(); } });
-      map.on("click", (ev) => {
-        const pop = document.getElementById("mapTypePopover");
-        if (pop && pop.classList.contains("open")) { pop.classList.remove("open"); return; }
-        const mp = latLonToMpoc(ev.latlng.lat, ev.latlng.lng, true);
-        openConfirmTarget(mp, ev.latlng.lat, ev.latlng.lng);
+      attachRotatedMapGestures((ll) => {
+        const mp = latLonToMpoc(ll.lat, ll.lng, true);
+        openConfirmTarget(mp, ll.lat, ll.lng);
       });
+
+      window.addEventListener("resize", () => { sizeMapToDiagonal(); drawGrids(); });
+      map.on("moveend zoomend", () => { if (!isDraggingMap) drawGrids(); });
+      map.on("zoomend", () => { if (targetPt) updateCourse(false); });
 
       // Map Type Popover (Google Maps style)
       const mtPop = document.getElementById("mapTypePopover");
