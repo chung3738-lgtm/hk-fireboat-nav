@@ -308,7 +308,33 @@
       box-shadow: 0 2px 5px rgba(0,0,0,0.55);
       transition: transform 0.22s ease-out;
     }
+    .vessel-tag.cat-fireboat { background: #dc2626; }
+    .vessel-tag.cat-command { background: #d97706; }
+    .vessel-tag.cat-diving { background: #0284c7; }
+    .vessel-tag.cat-speedboat { background: #7c3aed; }
     .vessel-tag.moving { background: #16a34a; }
+
+    .fleet-tabs {
+      display: flex; gap: 5px; flex-wrap: wrap;
+    }
+    .fleet-tab {
+      padding: 4px 9px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--bg);
+      color: var(--muted); font-size: 11px; font-weight: 800;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .fleet-tab.active {
+      background: var(--cyan-bg); border-color: var(--cyan); color: var(--cyan);
+    }
+    .cat-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .cat-chip {
+      display: inline-block; padding: 1px 6px; border-radius: 5px;
+      font-size: 10px; font-weight: 800; vertical-align: middle; margin-right: 4px;
+    }
+    .cat-chip.fireboat { background: rgba(239,68,68,0.18); color: #fca5a5; }
+    .cat-chip.command { background: rgba(245,158,11,0.2); color: #fcd34d; }
+    .cat-chip.diving { background: rgba(14,165,233,0.2); color: #7dd3fc; }
+    .cat-chip.speedboat { background: rgba(168,85,247,0.22); color: #d8b4fe; }
 
     .grid-box-label {
       display: inline-block;
@@ -520,8 +546,8 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20c2 1 4 1 6 0s4-1 6 0 4 1 6 0"/><path d="M4 17l2-6h12l2 6"/><path d="M9 11V6h6v5"/><path d="M12 6V3"/></svg>
           </div>
           <div style="min-width:0;">
-            <div class="brand-title">香港滅火輪實時船位 · MPOC Box</div>
-            <div class="brand-sub">海上 AIS 實時船位 + MPOC Box A/B/C/D 導航</div>
+            <div class="brand-title">香港消防船隊實時位置 · MPOC Box</div>
+            <div class="brand-sub">滅火輪 / 指揮船 / 潛水船 / 快艇 AIS + MPOC 導航</div>
           </div>
         </div>
         <button id="gpsBtn" type="button" class="gps-pill" aria-label="開啟船隻實時 GPS 定位">
@@ -532,7 +558,7 @@
 
       <div class="search-box">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="color:var(--amber);flex-shrink:0;"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
-        <input id="boxInput" type="search" class="search-input" autocomplete="off" placeholder="輸入 MPOC Box（例：1008A、1709B、1008）或滅火輪" />
+        <input id="boxInput" type="search" class="search-input" autocomplete="off" placeholder="輸入 MPOC Box（例：1008A）或船名（FB1、CB1、DIV2、SB1）" />
         <button id="clearBtn" type="button" class="clear-btn" aria-label="清除">×</button>
         <button id="goBtn" type="button" class="go-btn">開航去</button>
       </div>
@@ -610,12 +636,12 @@
             <button id="fabLocateBtn" type="button" class="map-fab" title="定位去我船位置" aria-label="定位去我船位置">
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="7"/></svg>
             </button>
-            <button id="fabAllBtn" type="button" class="map-fab" title="睇晒全港滅火輪">全港</button>
+            <button id="fabAllBtn" type="button" class="map-fab" title="睇晒全港消防船隊">全港</button>
           </div>
         </div>
 
         <div class="map-toolbar">
-          <button id="tglVessels" type="button" class="pill on-green">🚢 滅火輪實時：開</button>
+          <button id="tglVessels" type="button" class="pill on-green">🚢 消防船隊：開</button>
           <button id="tglMpoc" type="button" class="pill on-amber">MPOC Box：開</button>
           <button id="tglFairways" type="button" class="pill on">🛣 航道：開</button>
           <button id="tglSeamark" type="button" class="pill on">⚓ 航標：開</button>
@@ -685,8 +711,15 @@
       <!-- Live Vessels Panel -->
       <section class="card" style="display:flex;flex-direction:column;gap:8px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-          <div style="font-size:13px;font-weight:800;">🚢 消防滅火輪實時海上位置（<span id="liveVesselCount">0</span> 艘）</div>
-          <span style="font-size:10.5px;color:var(--green);font-weight:700;">每 30 分鐘自動更新</span>
+          <div style="font-size:13px;font-weight:800;">🚢 香港消防處全船隊（<span id="liveVesselCount">0</span>/<span id="totalVesselCount">0</span> 艘有訊號）</div>
+          <span style="font-size:10.5px;color:var(--green);font-weight:700;">每 30 分鐘更新</span>
+        </div>
+        <div id="fleetFilterBar" class="fleet-tabs" role="tablist" aria-label="船隊分類篩選">
+          <button type="button" class="fleet-tab active" data-cat="all">全部 <span data-cnt="all"></span></button>
+          <button type="button" class="fleet-tab" data-cat="fireboat"><span class="cat-dot" style="background:#ef4444;"></span>滅火輪 <span data-cnt="fireboat"></span></button>
+          <button type="button" class="fleet-tab" data-cat="command"><span class="cat-dot" style="background:#f59e0b;"></span>指揮船 <span data-cnt="command"></span></button>
+          <button type="button" class="fleet-tab" data-cat="diving"><span class="cat-dot" style="background:#0ea5e9;"></span>潛水支援 <span data-cnt="diving"></span></button>
+          <button type="button" class="fleet-tab" data-cat="speedboat"><span class="cat-dot" style="background:#a855f7;"></span>消防快艇 <span data-cnt="speedboat"></span></button>
         </div>
         <div id="vesselList" class="list-box"></div>
       </section>
@@ -1572,18 +1605,35 @@
       });
     }
 
+    const FLEET_CATS = {
+      fireboat:  { label: "滅火輪",   color: "#ef4444" },
+      command:   { label: "指揮船",   color: "#f59e0b" },
+      diving:    { label: "潛水支援", color: "#0ea5e9" },
+      speedboat: { label: "消防快艇", color: "#a855f7" }
+    };
+    let fleetFilter = "all";
+
+    function vesselCat(v) {
+      return FLEET_CATS[v.category] ? v.category : "fireboat";
+    }
+
     function drawVessels() {
       vesselLayer.clearLayers();
-      const located = vessels.filter(v => hasCoord(v));
-      document.getElementById("liveVesselCount").textContent = String(located.length);
+      const locatedAll = vessels.filter(v => hasCoord(v));
+      document.getElementById("liveVesselCount").textContent = String(locatedAll.length);
+      const totEl = document.getElementById("totalVesselCount");
+      if (totEl) totEl.textContent = String(vessels.length);
       renderVesselList();
       if (!showVessels) return;
 
-      located.forEach(v => {
+      const visible = locatedAll.filter(v => fleetFilter === "all" || vesselCat(v) === fleetFilter);
+      visible.forEach(v => {
+        const cat = vesselCat(v);
+        const catMeta = FLEET_CATS[cat];
         const isMoving = hasNum(v.speedKn) && v.speedKn >= 0.8;
         const rot = hasNum(v.course) ? Math.round(v.course) : (hasNum(v.heading) ? Math.round(v.heading) : 0);
         const mp = latLonToMpoc(v.lat, v.lon);
-        const color = isMoving ? "#22c55e" : "#ef4444";
+        const color = isMoving ? "#22c55e" : catMeta.color;
         const tagTxt = isMoving ? `${v.id} ${v.speedKn.toFixed(1)}kn` : v.id;
 
         const boatSvg = isMoving
@@ -1601,17 +1651,18 @@
           html: `<div class="vessel-wrap">
             ${isMoving ? `<div class="vessel-pulse"></div>` : ""}
             <div class="vessel-hull">${boatSvg}</div>
-            <div class="vessel-tag ${isMoving ? "moving" : ""}">${esc(tagTxt)}</div>
+            <div class="vessel-tag cat-${cat} ${isMoving ? "moving" : ""}">${esc(tagTxt)}</div>
           </div>`,
           iconSize: [0, 0], iconAnchor: [0, 0]
         });
 
-        L.marker([v.lat, v.lon], { icon: ic, zIndexOffset: isMoving ? 780 : 720 })
+        const zOff = isMoving ? 790 : (cat === "fireboat" ? 740 : cat === "command" ? 730 : cat === "diving" ? 720 : 700);
+        L.marker([v.lat, v.lon], { icon: ic, zIndexOffset: zOff })
           .bindPopup(`
             <div style="min-width:225px;line-height:1.45;font-size:12.5px;color:#0f172a;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
                 <strong style="font-size:14px;">${esc(v.name)}</strong>
-                <span style="padding:1px 6px;border-radius:999px;font-size:10.5px;font-weight:800;background:${isMoving ? '#dcfce7' : '#fee2e2'};color:${isMoving ? '#15803d' : '#b91c1c'};">${isMoving ? "航行中" : "停泊中"}</span>
+                <span style="padding:1px 6px;border-radius:999px;font-size:10.5px;font-weight:800;background:${isMoving ? '#dcfce7' : '#f1f5f9'};color:${isMoving ? '#15803d' : '#334155'};">${esc(catMeta.label)} · ${isMoving ? "航行中" : "停泊中"}</span>
               </div>
               <div style="color:#475569;font-size:11.5px;margin-top:2px;">${esc(v.role)} · MMSI ${esc(v.mmsi)}</div>
               <div style="color:#0f172a;font-size:11.5px;margin-top:4px;">
@@ -1630,16 +1681,29 @@
     }
 
     function renderVesselList() {
+      const counts = { all: vessels.length, fireboat: 0, command: 0, diving: 0, speedboat: 0 };
+      vessels.forEach(v => { const c = vesselCat(v); counts[c] = (counts[c] || 0) + 1; });
+      document.querySelectorAll("#fleetFilterBar [data-cnt]").forEach(el => {
+        const k = el.dataset.cnt;
+        el.textContent = counts[k] ? `(${counts[k]})` : "";
+      });
+      document.querySelectorAll("#fleetFilterBar [data-cat]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.cat === fleetFilter);
+      });
+
       const box = document.getElementById("vesselList");
-      if (!vessels.length) { box.innerHTML = `<div class="st-sub">暫無船位資料</div>`; return; }
-      box.innerHTML = vessels.map(v => {
+      const list = fleetFilter === "all" ? vessels : vessels.filter(v => vesselCat(v) === fleetFilter);
+      if (!list.length) { box.innerHTML = `<div class="st-sub">暫無船位資料</div>`; return; }
+      box.innerHTML = list.map(v => {
+        const cat = vesselCat(v);
+        const catMeta = FLEET_CATS[cat];
         const ok = hasCoord(v);
         const isMoving = ok && hasNum(v.speedKn) && v.speedKn >= 0.8;
         const mp = ok ? latLonToMpoc(v.lat, v.lon) : null;
         return `
           <div class="st-item ${isMoving ? "moving" : ""}">
             <div class="st-top">
-              <span class="st-name">${esc(v.name)}</span>
+              <span class="st-name"><span class="cat-chip ${cat}">${esc(catMeta.label)}</span>${esc(v.name)}</span>
               <span class="st-badge ${isMoving ? "live" : (ok ? "amber" : "")}">${ok ? (isMoving ? `${v.speedKn.toFixed(1)} kn · MPOC ${mp.code}` : `MPOC ${mp.code}`) : "暫無最新訊號"}</span>
             </div>
             <div class="st-sub">MMSI ${esc(v.mmsi)} · ${esc(v.role)}</div>
@@ -1948,7 +2012,7 @@
           originPt = { name: fb1.name, lat: fb1.lat, lon: fb1.lon };
         }
         drawVessels();
-        if (showNotice) showToast(`已更新 ${vessels.filter(v => hasCoord(v)).length} 艘滅火輪船位`);
+        if (showNotice) showToast(`已更新 ${vessels.filter(v => hasCoord(v)).length} 艘消防處船隻位置`);
       } catch (e) {
         document.getElementById("aisUpdatedBar").textContent = "AIS 離線";
       }
@@ -2122,15 +2186,30 @@
       document.getElementById("gpsBtn").addEventListener("click", () => { enableCompass(); startGps(true); });
       document.getElementById("fabAllBtn").addEventListener("click", () => {
         followGps = false; syncGpsUI();
-        const pts = vessels.filter(v => hasCoord(v)).map(v => [v.lat, v.lon]);
+        const pts = vessels
+          .filter(v => hasCoord(v) && (fleetFilter === "all" || vesselCat(v) === fleetFilter))
+          .map(v => [v.lat, v.lon]);
         if (pts.length) map.fitBounds(L.latLngBounds(pts), { padding: [70, 70] });
       });
 
       document.getElementById("tglVessels").addEventListener("click", (e) => {
         showVessels = !showVessels;
         e.currentTarget.classList.toggle("on-green", showVessels);
-        e.currentTarget.textContent = `🚢 滅火輪實時：${showVessels ? "開" : "關"}`;
+        e.currentTarget.textContent = `🚢 消防船隊：${showVessels ? "開" : "關"}`;
         drawVessels();
+      });
+
+      document.querySelectorAll("#fleetFilterBar [data-cat]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          fleetFilter = btn.dataset.cat;
+          if (!showVessels) {
+            showVessels = true;
+            const tv = document.getElementById("tglVessels");
+            tv.classList.add("on-green");
+            tv.textContent = "🚢 消防船隊：開";
+          }
+          drawVessels();
+        });
       });
       document.getElementById("tglMpoc").addEventListener("click", (e) => {
         showMpoc = !showMpoc;
