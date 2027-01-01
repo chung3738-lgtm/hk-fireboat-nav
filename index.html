@@ -1236,15 +1236,27 @@
     function attachRotatedMapGestures(onTapLatLng) {
       const vp = document.getElementById("mapViewport");
       const activeTouches = new Map();
-      let panLast = null, movedPx = 0, startTime = 0, pinchState = null, mouseDown = false, isControlTarget = false;
+      let panLast = null, movedPx = 0, startTime = 0, pinchState = null, mouseDown = false;
+      let isControlTarget = false, startedOnMarker = false, suppressClickUntil = 0;
       let velX = 0, velY = 0, lastMoveT = 0, inertiaRaf = null;
 
       function stopInertia() { if (inertiaRaf) { cancelAnimationFrame(inertiaRaf); inertiaRaf = null; } }
-      function isUiEl(target) {
+      function isControlEl(target) {
         return !!(target && target.closest(
-          ".map-tl-controls, .map-fab-group, .maptype-popover, #mapTypeBtn, #expandMapBtn, .compass-pill, .leaflet-popup, .st-pin, .vessel-wrap, .wp-pin, .target-pin, .user-dot-wrap, .confirm-backdrop"
+          ".map-tl-controls, .map-fab-group, .maptype-popover, #mapTypeBtn, #expandMapBtn, .compass-pill, .leaflet-popup, .confirm-backdrop"
         ));
       }
+      function isMarkerEl(target) {
+        return !!(target && target.closest(".st-pin, .vessel-wrap, .wp-pin, .target-pin, .user-dot-wrap"));
+      }
+      // If user dragged starting on a marker, suppress the synthetic click so marker popup doesn't pop open mid-pan
+      vp.addEventListener("click", (e) => {
+        if (performance.now() < suppressClickUntil && !isControlEl(e.target)) {
+          e.stopPropagation();
+          e.preventDefault();
+        }
+      }, true);
+
       function startInertia() {
         if (Math.hypot(velX, velY) < 0.08) return;
         let lastT = performance.now();
@@ -1271,8 +1283,9 @@
       // Touch gestures (1-finger rotated pan + 2-finger pinch zoom)
       vp.addEventListener("touchstart", (e) => {
         stopInertia();
-        isControlTarget = isUiEl(e.target);
+        isControlTarget = isControlEl(e.target);
         if (isControlTarget) return;
+        startedOnMarker = isMarkerEl(e.target);
         for (const t of e.changedTouches) activeTouches.set(t.identifier, { x: t.clientX, y: t.clientY });
 
         if (activeTouches.size === 1) {
@@ -1342,11 +1355,13 @@
           isDraggingMap = false;
           vp.classList.remove("dragging");
           panLast = null; pinchState = null;
-          if (wasSingle && movedPx <= 8 && (performance.now() - startTime) < 420) {
+          if (movedPx > 8) suppressClickUntil = performance.now() + 350;
+          if (wasSingle && !startedOnMarker && movedPx <= 8 && (performance.now() - startTime) < 420) {
             handleMapTap(lastX, lastY);
           } else if (movedPx > 10) {
             startInertia();
           }
+          startedOnMarker = false;
           drawGrids();
           applyMapRotation();
         }
@@ -1356,9 +1371,10 @@
 
       // Mouse drag & click (desktop)
       vp.addEventListener("mousedown", (e) => {
-        if (e.button !== 0 || isUiEl(e.target)) return;
+        if (e.button !== 0 || isControlEl(e.target)) return;
         stopInertia();
         mouseDown = true;
+        startedOnMarker = isMarkerEl(e.target);
         isDraggingMap = true;
         vp.classList.add("dragging");
         panLast = { x: e.clientX, y: e.clientY };
@@ -1379,8 +1395,9 @@
         if (!mouseDown) return;
         mouseDown = false; isDraggingMap = false;
         vp.classList.remove("dragging");
-        const tapOk = movedPx <= 7 && (performance.now() - startTime) < 450 && !isUiEl(e.target);
-        panLast = null;
+        if (movedPx > 7) suppressClickUntil = performance.now() + 350;
+        const tapOk = !startedOnMarker && movedPx <= 7 && (performance.now() - startTime) < 450 && !isControlEl(e.target) && !isMarkerEl(e.target);
+        panLast = null; startedOnMarker = false;
         if (tapOk) handleMapTap(e.clientX, e.clientY);
         else if (movedPx > 10) startInertia();
         drawGrids();
